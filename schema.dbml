@@ -1,0 +1,130 @@
+// Gym Membership App - Database Schema (dbdiagram.io / DBML)
+// Source: backend SQLAlchemy models (Postgres) + legacy SQLite schema (db.js)
+
+Table users {
+  id int [pk, increment]
+  username varchar(60) [unique, not null, note: 'login username']
+  password_hash varchar(255) [not null]
+  name varchar(120) [not null]
+  role enum_user_role [not null] // 'Branch Manager' | 'Head Office' | 'CEO'
+  branch varchar(120) [note: 'free text: Downtown / Uptown / Head Office / All Branches']
+}
+
+Table branches {
+  id int [pk, increment]
+  code varchar(20) [unique, not null]
+  name varchar(120) [not null]
+  address varchar(255)
+  phone varchar(40)
+}
+
+Table membership_types {
+  id int [pk, increment]
+  name varchar(40) [unique, not null] // '1M' | '3M' | '6M' | '1Y' | 'Free'
+  duration_days int [not null, default: 30]
+  price numeric(10,2) [not null, default: 0]
+  description varchar(255)
+}
+
+Table promotions {
+  id int [pk, increment]
+  promotion_code varchar(40) [unique, not null]
+  promotion_name varchar(120) [not null]
+  base_duration_value int [not null, default: 0]
+  base_duration_unit varchar(10) [not null, default: 'months']
+  extra_duration_value int [not null, default: 0]
+  extra_duration_unit varchar(10) [not null, default: 'days']
+  package_price numeric(10,2)
+  applicable_membership_type varchar(120)
+  usage_limit int [not null, default: 0]
+  used_count int [not null, default: 0]
+  status enum_promotion_status [not null, default: 'Inactive'] // 'Active' | 'Inactive' | 'Expired'
+  start_date date
+  end_date date
+}
+
+Table members {
+  id int [pk, increment]
+  member_code varchar(20) [unique, not null]
+  name varchar(120) [not null]
+  email varchar(160)
+  phone varchar(40)
+  membership_type varchar(40) [not null, note: 'free text ref membership_types.name']
+  join_date date
+  expiry_date date
+  days_left int [not null, default: 0]
+  status enum_member_status [not null, default: 'Pending for Approval'] // 'Active' | 'Pending for Approval' | 'Expire' | 'Renewing'
+  remarks text
+  photo_url text
+  branch varchar(120) [note: 'free text, NOT a FK (matches old app)']
+  promotion_id int [ref: > promotions.id]
+  promotion_applied text
+}
+
+Table approvals {
+  id int [pk, increment]
+  member_id int [ref: > members.id, note: 'nullable - member may not exist in members table']
+  name varchar(120) [not null]
+  email varchar(160)
+  phone varchar(40)
+  request_type varchar(40) [not null, default: 'New Member']
+  membership_type varchar(40) [note: 'free text ref membership_types.name']
+  date date
+  branch varchar(120) [note: 'free text, NOT a FK']
+  status enum_approval_status [not null, default: 'Pending for Approval'] // 'Pending for Approval' | 'Approved' | 'Rejected'
+  photo_url text
+  promotion_id int [ref: > promotions.id]
+  promotion_applied text
+}
+
+Table renewals {
+  id int [pk, increment]
+  member_id int [ref: > members.id, note: 'nullable - member may not exist in members table']
+  member_code varchar(20)
+  photo_url text
+  request_date date
+  processed_date date
+  status enum_renewal_status [not null, default: 'Renewing'] // 'Renewing' | 'Approved'
+  bonus_days int [default: 0]
+  remarks text
+  previous_end_date date
+  new_end_date date
+  promotion_applied text
+  promotion_id int [ref: > promotions.id]
+  membership_type varchar(40) [note: 'free text ref membership_types.name']
+  approved_by varchar(120)
+  branch varchar(120) [note: 'free text, NOT a FK']
+}
+
+Table checkins {
+  id int [pk, increment]
+  member_id int [ref: > members.id, note: 'nullable - member may not exist in members table']
+  member_code varchar(20)
+  scanned_at datetime [not null, note: 'timestamptz']
+  branch varchar(120) [note: 'free text, NOT a FK']
+  result varchar(20) [note: 'allowed | expired | blocked | not_found']
+  notes text
+}
+
+Table walkins {
+  id int [pk, increment]
+  name varchar(120)
+  phone varchar(40)
+  time varchar(40)
+  purpose varchar(255)
+  status varchar(40)
+  converted boolean [not null, default: false]
+}
+
+Table reports {
+  id int [pk, increment]
+  type varchar(60)
+  period_start date
+  period_end date
+  generated_at datetime [note: 'timestamptz']
+  data text
+}
+
+// Note: members.membership_type, approvals.membership_type, renewals.membership_type,
+// and branch fields reference membership_types/branches semantically but are
+// stored as free text (no FK constraints) to match the legacy app.

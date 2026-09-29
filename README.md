@@ -1,41 +1,118 @@
-# Gym Membership (local)
+# Gym Membership
 
-This workspace adds a minimal Node/Express backend with a SQLite database and basic CRUD endpoints for members, plus client-side calls from `index.html`.
+Full-stack gym membership management app:
 
-Quick start:
+- **Frontend** — React + TypeScript + Vite (`frontend/`), dev server on `http://localhost:5173`
+- **Backend** — FastAPI + SQLAlchemy + Alembic + PostgreSQL (`backend/`), API on `http://localhost:8003` (dev) / `http://localhost:8000`
+- **Legacy demo** — old Node/Express + SQLite app (`server.js`), optional, on `http://localhost:3000`
 
-1. Install dependencies:
+---
+
+## Run for development
+
+Requires Docker with Docker Compose (for the database), Python 3.12+ and Node 20+.
+
+### 1. Start only the database
+
+`docker-compose.dev.yml` runs **only** the PostgreSQL database — backend and
+frontend run natively on your machine.
 
 ```bash
-cd d:/PSIntern/GymMemberShip
-npm install
+cp .env.dev.example .env.dev
+docker compose -f docker-compose.dev.yml up -d
 ```
 
-2. Start server:
+Postgres is exposed on `localhost:5434`.
+
+### 2. Backend (FastAPI)
+
+Set your database connection in `backend/.env` (or an environment variable):
+
+```
+DATABASE_URL=postgresql+psycopg2://gym:gym@localhost:5434/gym
+SECRET_KEY=dev-secret-change-me
+CORS_ORIGINS=http://localhost:5173
+```
+
+Then:
 
 ```bash
+cd backend
+python -m venv .venv
+.venv\Scripts\activate            # Windows (use `source .venv/bin/activate` on macOS/Linux)
+pip install -r requirements.txt
+alembic upgrade head              # create schema
+python -m scripts.seed            # optional: seed demo data
+uvicorn app.main:app --reload --port 8000
+```
+
+Backend runs on `http://localhost:8000` (docs at `http://localhost:8000/docs`).
+
+### 3. Frontend (React + Vite)
+
+In a second terminal:
+
+```bash
+cd frontend
+npm install
+npm run dev
+```
+
+Frontend runs on `http://localhost:5173`.
+
+> Make sure `frontend/.env.development` points at the backend, e.g.:
+> `VITE_API_BASE_URL=http://localhost:8000`
+
+### 4. Stop the database
+
+```bash
+docker compose -f docker-compose.dev.yml down
+```
+
+Add `-v` to also delete the database volume.
+
+---
+
+## Demo logins (from `backend/scripts/seed.py`)
+
+| Role | Username | Password |
+| --- | --- | --- |
+| Branch manager (Downtown) | `branch1` | `branch123` |
+| Branch manager (P'Sa Jas) | `branch2` | `branch123` |
+| Head office | `headoffice` | `head123` |
+| CEO | `ceo` | `ceo123` |
+
+---
+
+## Legacy demo (Node/Express + SQLite) — optional
+
+Not part of the main app; kept for reference.
+
+```bash
+npm install
 npm start
 ```
 
-3. Open the app in your browser:
+Open http://localhost:3000/index.html (database file `gym.db` is created in the project root).
 
-http://localhost:3000/index.html
+---
 
-Notes:
+## Useful commands
 
-- Database file `gym.db` will be created in the project root.
-- API endpoints are under `/api/members` (GET, POST, PUT, DELETE).
-- The UI uses simple prompt() dialogs for add/edit to keep changes minimal.
-  Additional API features:
+| Task | Command |
+| --- | --- |
+| Run migrations | `cd backend && alembic upgrade head` |
+| Seed demo data | `cd backend && python -m scripts.seed` |
+| Frontend build | `cd frontend && npm run build` |
+| Frontend lint | `cd frontend && npm run lint` |
 
-- POST `/api/renewals/:id/process` — process a renewal and extend member expiry.
-- POST `/api/approvals/:id/approve` — approve a pending approval and create the member.
-- POST `/api/promotions/:id/apply` — apply a promotion to a member (body: `{ "member_id": <id> }`).
+## Project structure
 
-From the UI you can now:
-
-- Add/Edit/Delete members from the Members page.
-- Create and process renewals directly using the "Renew" action on member rows.
-- Apply promotions using the "Promo" action on member rows.
-
-Start the server and open `http://localhost:3000/index.html` to try the features.
+```
+backend/            FastAPI app (routers, models, schemas, services, alembic migrations)
+frontend/           React + TypeScript + Vite app
+scripts/            misc helper scripts
+migration/          SQLite -> Postgres migration helper
+server.js, db.js    legacy Node/Express + SQLite demo
+docker-compose*.yml Docker orchestration (dev / prod)
+```
