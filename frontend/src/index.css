@@ -575,8 +575,10 @@
     --punch-focus: #b9dfca;
   }
 
+  /* Selecting someone who is inside fades the circle from check in to check out. */
   .punch-out {
     --punch-focus: #f8c9b5;
+    animation: punch-to-out 0.6s ease-in-out;
   }
 
   .punch-in,
@@ -683,6 +685,13 @@
 @keyframes spin {
   to {
     transform: rotate(360deg);
+  }
+}
+
+@keyframes punch-to-out {
+  from {
+    background: var(--color-good);
+    box-shadow: 0 0 0 10px var(--color-good-soft);
   }
 }
 
