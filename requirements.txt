@@ -1,1 +1,10 @@
--r backend/requirements.txt
+# For Vercel, which cannot follow "-r backend/requirements.txt". Keep the versions the same as in that file.
+fastapi==0.115.6
+sqlalchemy==2.0.36
+psycopg2-binary==2.9.10
+pydantic==2.10.3
+pydantic-settings==2.7.0
+passlib[bcrypt]==1.7.4
+bcrypt==4.0.1
+python-jose[cryptography]==3.3.0
+python-multipart==0.0.20
