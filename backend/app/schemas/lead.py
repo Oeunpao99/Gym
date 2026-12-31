@@ -50,6 +50,8 @@ class LeadReply(ORMModel):
 
 class BotStatus(ORMModel):
     configured: bool
+    # Online, staff connect the bot with a button; on a computer it connects by itself.
+    hosted: bool
     connected: bool
     username: str | None
     error: str | None

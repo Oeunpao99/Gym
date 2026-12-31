@@ -18,6 +18,8 @@ class Settings(BaseSettings):
     telegram_api_url: str = "https://api.telegram.org"
     # Set by Vercel itself. There the backend runs in short-lived copies instead of one process.
     serverless: bool = Field(False, validation_alias="VERCEL")
+    # Also set by Vercel: the address of the live site, without https://.
+    public_host: str = Field("", validation_alias="VERCEL_PROJECT_PRODUCTION_URL")
 
     @field_validator("database_url")
     @classmethod

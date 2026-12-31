@@ -46,7 +46,7 @@ def _update_missing_profiles() -> None:
             _update_profile(db, lead)
 
 
-def _process(update: dict) -> None:
+def process(update: dict) -> None:
     message = update.get("message")
     if not message:
         return
@@ -94,13 +94,14 @@ def _run() -> None:
         for update in updates:
             offset = update["update_id"] + 1
             try:
-                _process(update)
+                process(update)
             except Exception:
                 logger.exception("Telegram bot: one message could not be handled")
 
 
 def start() -> None:
     # The bot needs one process that keeps running, which serverless hosting does not have.
+    # There lead_bot_webhook is used instead.
     if settings.telegram_bot_token and not settings.serverless:
         threading.Thread(target=_run, name="telegram-bot", daemon=True).start()
 

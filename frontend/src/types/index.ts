@@ -139,6 +139,8 @@ export interface LeadDetail extends Lead {
 
 export interface BotStatus {
   configured: boolean
+  /** True on the live site, where staff connect the bot with a button. */
+  hosted: boolean
   connected: boolean
   username: string | null
   error: string | null

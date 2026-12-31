@@ -66,7 +66,7 @@ export function LeadsPage() {
         </div>
       </div>
       {error && <p className="error-text">{error}</p>}
-      <BotPanel bot={bot} />
+      <BotPanel bot={bot} onChange={setBot} />
 
       <StatGrid>
         <StatTile label="Started a chat" value={leads.length} />

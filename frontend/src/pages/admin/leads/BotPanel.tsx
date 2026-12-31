@@ -1,8 +1,26 @@
+import { useState } from 'react'
 import { QRCodeSVG } from 'qrcode.react'
+import { connectBot } from '../../../api/leads'
+import { errorMessage } from '../../../api/visits'
 import type { BotStatus } from '../../../types'
 
 /** The link to share when the bot runs, or how to set it up when it does not. */
-export function BotPanel({ bot }: { bot: BotStatus }) {
+export function BotPanel({ bot, onChange }: { bot: BotStatus; onChange: (bot: BotStatus) => void }) {
+  const [connecting, setConnecting] = useState(false)
+  const [failed, setFailed] = useState<string | null>(null)
+
+  async function connect() {
+    setConnecting(true)
+    setFailed(null)
+    try {
+      onChange(await connectBot())
+    } catch (err) {
+      setFailed(errorMessage(err, 'The bot was not connected. Please try again.'))
+    } finally {
+      setConnecting(false)
+    }
+  }
+
   if (!bot.configured) {
     return (
       <section className="panel mb-4">
@@ -13,10 +31,21 @@ export function BotPanel({ bot }: { bot: BotStatus }) {
             follow its steps.
           </li>
           <li>
-            Paste the token it gives you into <code>backend/.env</code>, after <code>TELEGRAM_BOT_TOKEN=</code>. Keep it
-            secret.
+            {bot.hosted ? (
+              <>
+                In Vercel, open Settings, then Environment Variables, and add the token it gives you as{' '}
+                <code>TELEGRAM_BOT_TOKEN</code>. Keep it secret.
+              </>
+            ) : (
+              <>
+                Paste the token it gives you into <code>backend/.env</code>, after <code>TELEGRAM_BOT_TOKEN=</code>.
+                Keep it secret.
+              </>
+            )}
           </li>
-          <li>Restart the backend. The link to share with people appears here.</li>
+          <li>
+            {bot.hosted ? 'Redeploy the site, then connect the bot here.' : 'Restart the backend. The link to share with people appears here.'}
+          </li>
         </ol>
       </section>
     )
@@ -32,9 +61,21 @@ export function BotPanel({ bot }: { bot: BotStatus }) {
             ? 'Telegram bot is running'
             : bot.error
               ? 'Telegram bot is not working'
-              : 'Connecting to Telegram...'}
+              : bot.hosted
+                ? 'Telegram bot is not connected yet'
+                : 'Connecting to Telegram...'}
         </h3>
         {bot.error && <p className="mt-1.5">{bot.error}.</p>}
+        {bot.hosted && !bot.connected && (
+          <button className="primary mt-3" onClick={connect} disabled={connecting}>
+            {connecting ? 'Connecting...' : 'Connect'}
+          </button>
+        )}
+        {failed && (
+          <p className="error-text" role="alert">
+            {failed}
+          </p>
+        )}
         {link && (
           <p className="mt-1.5 text-muted">
             Share{' '}

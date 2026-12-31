@@ -73,6 +73,9 @@ The bot asks new people a few questions in English or Khmer, and adds them to th
 
 Run only one backend per bot: Telegram gives each message to a single program.
 
+**On Vercel:** add `TELEGRAM_BOT_TOKEN` under Settings > Environment Variables (Production only), redeploy, then
+press **Connect** on the Leads page. Use a different bot on your computer, because a connected bot only answers online.
+
 ### 5. Stop the database
 
 ```bash

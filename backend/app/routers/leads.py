@@ -1,6 +1,6 @@
 from datetime import datetime, timezone
 
-from fastapi import APIRouter, Depends, HTTPException, status
+from fastapi import APIRouter, Depends, HTTPException, Request, status
 from sqlalchemy.orm import Session
 
 from app.config import settings
@@ -8,7 +8,7 @@ from app.database import get_db
 from app.deps import get_current_user
 from app.models.lead import Lead, LeadMessage
 from app.schemas.lead import BotStatus, LeadDetail, LeadMessageOut, LeadOut, LeadReply, LeadUpdate
-from app.services import lead_bot_runner, telegram
+from app.services import lead_bot_runner, lead_bot_webhook, telegram
 
 router = APIRouter(prefix="/api/leads", tags=["leads"], dependencies=[Depends(get_current_user)])
 
@@ -32,8 +32,23 @@ def list_leads(db: Session = Depends(get_db)):
 
 
 @router.get("/bot", response_model=BotStatus)
-def bot_status():
-    return BotStatus(configured=bool(settings.telegram_bot_token), **lead_bot_runner.status)
+def bot_status(request: Request):
+    configured = bool(settings.telegram_bot_token)
+    if configured and settings.serverless:
+        return BotStatus(configured=True, hosted=True, **lead_bot_webhook.status(request.url.hostname))
+    return BotStatus(configured=configured, hosted=settings.serverless, **lead_bot_runner.status)
+
+
+@router.post("/bot/connect", response_model=BotStatus)
+def connect_bot(request: Request):
+    """Ask Telegram to send the bot's messages to this site."""
+    if not settings.serverless or not settings.telegram_bot_token:
+        raise HTTPException(status.HTTP_409_CONFLICT, "The bot can only be connected here on the live site")
+    try:
+        lead_bot_webhook.connect(request.url.hostname)
+    except telegram.TelegramError as err:
+        raise HTTPException(status.HTTP_502_BAD_GATEWAY, f"Telegram did not connect the bot. {err}") from None
+    return bot_status(request)
 
 
 @router.get("/{lead_id}", response_model=LeadDetail)

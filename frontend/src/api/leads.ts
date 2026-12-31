@@ -13,6 +13,11 @@ export function getBotStatus() {
   return apiClient.get<BotStatus>('/api/leads/bot').then((r) => r.data)
 }
 
+/** Points the bot at this site, so that it answers without a computer running. */
+export function connectBot() {
+  return apiClient.post<BotStatus>('/api/leads/bot/connect').then((r) => r.data)
+}
+
 export function updateLead(id: number, changes: { stage?: 'New' | 'Contacted' | 'Lost'; notes?: string }) {
   return apiClient.patch<Lead>(`/api/leads/${id}`, changes).then((r) => r.data)
 }
