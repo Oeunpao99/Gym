@@ -2,6 +2,7 @@ import { useEffect, useRef, useState } from 'react'
 import { NavLink, Outlet, useNavigate } from 'react-router-dom'
 import { useAuth } from '../auth/AuthContext'
 import { Brand } from '../components/Brand'
+import { ChangePasswordModal } from '../components/ChangePasswordModal'
 import { InstallApp } from '../components/InstallApp'
 import {
   IconBuilding,
@@ -10,6 +11,7 @@ import {
   IconDashboard,
   IconDumbbell,
   IconGift,
+  IconKey,
   IconLogout,
   IconMenu,
   IconPeople,
@@ -50,6 +52,7 @@ export function AdminLayout() {
   const { user, logout } = useAuth()
   const navigate = useNavigate()
   const [menuOpen, setMenuOpen] = useState(false)
+  const [changingPassword, setChangingPassword] = useState(false)
   const [query, setQuery] = useState('')
   const searchRef = useRef<HTMLInputElement>(null)
 
@@ -113,7 +116,18 @@ export function AdminLayout() {
             <strong className="block truncate font-semibold">{user?.name}</strong>
             <span className="block truncate text-[12px] text-muted">{user?.role}</span>
           </span>
-          <button className="ghost" onClick={logout} aria-label="Sign out" title="Sign out">
+          <button
+            className="ghost -mr-2.5 px-1.5"
+            onClick={() => {
+              setMenuOpen(false)
+              setChangingPassword(true)
+            }}
+            aria-label="Change password"
+            title="Change password"
+          >
+            <IconKey size={17} />
+          </button>
+          <button className="ghost px-1.5" onClick={logout} aria-label="Sign out" title="Sign out">
             <IconLogout size={17} />
           </button>
         </div>
@@ -155,6 +169,9 @@ export function AdminLayout() {
           <Outlet />
         </main>
       </div>
+      {changingPassword && user && (
+        <ChangePasswordModal username={user.username} onClose={() => setChangingPassword(false)} />
+      )}
     </div>
   )
 }

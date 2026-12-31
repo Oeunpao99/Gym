@@ -222,3 +222,12 @@ export function IconSend(props: IconProps) {
     </Base>
   )
 }
+
+export function IconKey(props: IconProps) {
+  return (
+    <Base {...props}>
+      <circle cx="8" cy="16" r="4.5" />
+      <path d="M11.2 12.8 20 4M16 8l3 3M13.5 10.5l2 2" />
+    </Base>
+  )
+}
