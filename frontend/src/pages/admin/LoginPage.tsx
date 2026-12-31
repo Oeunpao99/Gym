@@ -5,8 +5,6 @@ import { useAuth } from '../../auth/AuthContext'
 import { Barbell } from '../../components/Barbell'
 import { Brand } from '../../components/Brand'
 
-const DEMO_ACCOUNTS = [{ username: 'manager', password: 'manager123', label: 'Management' }]
-
 export function LoginPage() {
   const { user, login } = useAuth()
   const navigate = useNavigate()
@@ -51,7 +49,7 @@ export function LoginPage() {
         <div className="w-full max-w-90">
           <h1>Sign in</h1>
           <p className="page-subtitle">Check-ins, packages and trainers.</p>
-          <form className="mt-7 mb-6 flex flex-col gap-4.5" onSubmit={handleSubmit}>
+          <form className="mt-7 flex flex-col gap-4.5" onSubmit={handleSubmit}>
             <label className="flex flex-col gap-1.5 font-medium">
               Username
               <input value={username} onChange={(e) => setUsername(e.target.value)} autoFocus autoComplete="username" />
@@ -70,16 +68,6 @@ export function LoginPage() {
               {submitting ? 'Signing in...' : 'Sign in'}
             </button>
           </form>
-          <div className="border-t border-line pt-4">
-            <p className="mb-1.5 text-muted">Demo account:</p>
-            <ul>
-              {DEMO_ACCOUNTS.map((acc) => (
-                <li key={acc.username}>
-                  {acc.label}: <code>{acc.username}</code> / <code>{acc.password}</code>
-                </li>
-              ))}
-            </ul>
-          </div>
         </div>
       </div>
     </div>
