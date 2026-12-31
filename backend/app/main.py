@@ -57,4 +57,7 @@ for router_module in (
     scan,
     export,
 ):
+    # The branch TV has no login and needs a process that keeps running, so it stays off online.
+    if router_module is tv and settings.serverless:
+        continue
     app.include_router(router_module.router)

@@ -21,7 +21,7 @@ from app.services.lifecycle import to_member_out
 from app.services.member_codes import make_member_code
 from app.services.purchases import sell_package
 
-router = APIRouter(prefix="/api/members", tags=["members"])
+router = APIRouter(prefix="/api/members", tags=["members"], dependencies=[Depends(get_current_user)])
 
 
 def _check_trainer(db: Session, trainer_id: int | None) -> None:

@@ -100,7 +100,8 @@ def _run() -> None:
 
 
 def start() -> None:
-    if settings.telegram_bot_token:
+    # The bot needs one process that keeps running, which serverless hosting does not have.
+    if settings.telegram_bot_token and not settings.serverless:
         threading.Thread(target=_run, name="telegram-bot", daemon=True).start()
 
 

@@ -1,0 +1,24 @@
+# Secrets and local files never leave this computer.
+.env
+.env.dev
+.env.prod
+.env.local
+.env.vercel
+backend/.env*
+*.sql
+*.db
+.git
+.venv
+__pycache__
+node_modules
+dist
+
+# The old Node app
+/server.js
+/db.js
+/index.html
+/card-view.html
+/package.json
+/package-lock.json
+/migration
+/scripts
