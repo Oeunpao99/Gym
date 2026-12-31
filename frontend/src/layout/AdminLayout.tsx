@@ -147,7 +147,7 @@ export function AdminLayout() {
           </div>
         </header>
         <main className="px-7 pt-7 pb-12 print:p-0! max-desk:px-4 max-desk:pt-5 max-desk:pb-10">
-          <NewDeviceAlert onChangePassword={() => setChangingPassword(true)} />
+          <NewDeviceAlert paused={changingPassword} onChangePassword={() => setChangingPassword(true)} />
           <Outlet />
         </main>
       </div>
