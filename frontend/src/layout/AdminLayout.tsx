@@ -5,6 +5,7 @@ import { Brand } from '../components/Brand'
 import { ChangePasswordModal } from '../components/ChangePasswordModal'
 import { InstallApp } from '../components/InstallApp'
 import { NewDeviceAlert } from '../components/NewDeviceAlert'
+import { ProfileMenu } from '../components/ProfileMenu'
 import {
   IconBuilding,
   IconCard,
@@ -12,15 +13,11 @@ import {
   IconDashboard,
   IconDumbbell,
   IconGift,
-  IconKey,
-  IconLogout,
   IconMenu,
   IconPeople,
   IconScanner,
   IconSearch,
-  IconShield,
   IconTag,
-  IconUser,
 } from '../components/icons'
 
 const NAV_GROUPS: { label: string; items: { label: string; to: string; icon: React.ReactNode }[] }[] = [
@@ -47,10 +44,6 @@ const NAV_GROUPS: { label: string; items: { label: string; to: string; icon: Rea
       { label: 'Promotions', to: '/promotions', icon: <IconGift /> },
       { label: 'Branches', to: '/branches', icon: <IconBuilding /> },
     ],
-  },
-  {
-    label: 'System',
-    items: [{ label: 'Settings', to: '/settings', icon: <IconShield /> }],
   },
 ]
 
@@ -114,29 +107,6 @@ export function AdminLayout() {
         <div className="mt-auto">
           <InstallApp />
         </div>
-        <div className="flex items-center gap-2.5 rounded-xl border border-line bg-surface py-2.25 pr-2 pl-2.5 shadow-control">
-          <span className="flex size-7.5 shrink-0 items-center justify-center rounded-lg bg-accent-soft text-accent-text">
-            <IconUser size={17} />
-          </span>
-          <span className="min-w-0 flex-1 text-[13px] leading-[1.3]">
-            <strong className="block truncate font-semibold">{user?.name}</strong>
-            <span className="block truncate text-[12px] text-muted">{user?.role}</span>
-          </span>
-          <button
-            className="ghost -mr-2.5 px-1.5"
-            onClick={() => {
-              setMenuOpen(false)
-              setChangingPassword(true)
-            }}
-            aria-label="Change password"
-            title="Change password"
-          >
-            <IconKey size={17} />
-          </button>
-          <button className="ghost px-1.5" onClick={logout} aria-label="Sign out" title="Sign out">
-            <IconLogout size={17} />
-          </button>
-        </div>
       </aside>
       <div className="min-w-0 flex-1">
         <header className="sticky top-0 z-30 flex print:hidden h-15 items-center justify-between gap-3 border-b border-line bg-surface px-7 max-desk:px-3">
@@ -166,10 +136,15 @@ export function AdminLayout() {
               /
             </kbd>
           </form>
-          <button className="primary" onClick={() => navigate('/scanner')}>
-            <IconScanner size={16} />
-            Check in
-          </button>
+          <div className="flex items-center gap-2">
+            <button className="primary" onClick={() => navigate('/scanner')}>
+              <IconScanner size={16} />
+              Check in
+            </button>
+            {user && (
+              <ProfileMenu user={user} onChangePassword={() => setChangingPassword(true)} onSignOut={logout} />
+            )}
+          </div>
         </header>
         <main className="px-7 pt-7 pb-12 print:p-0! max-desk:px-4 max-desk:pt-5 max-desk:pb-10">
           <NewDeviceAlert onChangePassword={() => setChangingPassword(true)} />

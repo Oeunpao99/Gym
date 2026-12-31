@@ -1,5 +1,5 @@
 import { useCallback, useEffect, useState } from 'react'
-import { confirmSession, endSession, listDeviceAlerts } from '../api/security'
+import { DEVICES_CHANGED, confirmSession, endSession, listDeviceAlerts } from '../api/security'
 import { errorMessage } from '../api/visits'
 import type { DeviceSession } from '../types'
 import { formatDateTime } from '../utils/time'
@@ -31,6 +31,7 @@ export function NewDeviceAlert({ onChangePassword }: { onChangePassword: () => v
     try {
       await (known ? confirmSession(device.id) : endSession(device.id))
       setAlerts((rows) => rows.filter((row) => row.id !== device.id))
+      window.dispatchEvent(new Event(DEVICES_CHANGED))
       if (!known) setRemoved(device.device_name)
     } catch (err) {
       setError(errorMessage(err, 'That did not save. Please try again.'))

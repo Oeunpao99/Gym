@@ -1,17 +1,47 @@
 import { useCallback, useEffect, useState } from 'react'
-import { endOtherSessions, endSession, listSessions } from '../../api/security'
+import { DEVICES_CHANGED, endOtherSessions, endSession, listSessions } from '../../api/security'
 import { errorMessage } from '../../api/visits'
 import { useAuth } from '../../auth/AuthContext'
 import { ChangePasswordModal } from '../../components/ChangePasswordModal'
 import { FitTable } from '../../components/FitTable'
+import { IconKey, IconMonitor, IconPhone } from '../../components/icons'
 import { SkeletonPage } from '../../components/Skeleton'
 import type { DeviceSession } from '../../types'
 import { formatDateTime } from '../../utils/time'
 
 const REFRESH_MS = 15_000
 
-function place(device: DeviceSession) {
-  return [device.location, device.ip].filter(Boolean).join(' · ') || 'Unknown place'
+// "Last active" is saved every two minutes, so this leaves a little room.
+const ACTIVE_NOW_MS = 4 * 60_000
+
+function isActiveNow(device: DeviceSession) {
+  return device.current || Date.now() - new Date(device.last_seen_at).getTime() < ACTIVE_NOW_MS
+}
+
+function DeviceCell({ device, children }: { device: DeviceSession; children?: React.ReactNode }) {
+  const Icon = /iPhone|iPad|Android/.test(device.device_name) ? IconPhone : IconMonitor
+  return (
+    <span className="person">
+      <span className="text-muted">
+        <Icon size={20} />
+      </span>
+      <span>
+        {device.device_name}
+        {children}
+      </span>
+    </span>
+  )
+}
+
+function PlaceCell({ device }: { device: DeviceSession }) {
+  return (
+    <span className="person font-normal">
+      <span>
+        {device.location ?? 'Unknown'}
+        {device.ip && <small>{device.ip}</small>}
+      </span>
+    </span>
+  )
 }
 
 export function SettingsPage() {
@@ -33,7 +63,11 @@ export function SettingsPage() {
   useEffect(() => {
     refresh()
     const timer = setInterval(refresh, REFRESH_MS)
-    return () => clearInterval(timer)
+    window.addEventListener(DEVICES_CHANGED, refresh)
+    return () => {
+      clearInterval(timer)
+      window.removeEventListener(DEVICES_CHANGED, refresh)
+    }
   }, [refresh])
 
   async function run(action: () => Promise<unknown>) {
@@ -57,51 +91,80 @@ export function SettingsPage() {
     <div>
       <div className="page-header">
         <div>
-          <h2>Settings</h2>
-          <p className="page-subtitle">Your password, and the devices that are signed in.</p>
+          <h2>Security</h2>
+          <p className="page-subtitle">Your password and the devices signed in to the system.</p>
         </div>
       </div>
       {error && <p className="error-text">{error}</p>}
 
-      <section className="panel mb-4 flex flex-wrap items-center justify-between gap-3">
+      <section className="panel mb-7 flex flex-wrap items-center justify-between gap-3">
         <div>
           <h3>Password</h3>
           <p className="mt-1.5 text-muted">Changing it signs out your other devices.</p>
         </div>
-        <button onClick={() => setChangingPassword(true)}>Change password</button>
+        <button onClick={() => setChangingPassword(true)}>
+          <IconKey size={16} />
+          Change password
+        </button>
       </section>
 
-      <section className="panel mb-7">
-        <div className="flex flex-wrap items-center justify-between gap-3">
+      <div className="mb-3 flex flex-wrap items-center justify-between gap-3">
+        <div>
           <h3>
-            Signed in now <span className="count">{active.length}</span>
+            Active sessions <span className="count">{active.length}</span>
           </h3>
-          {active.some((d) => !d.current) && (
-            <button onClick={() => run(endOtherSessions)} disabled={busy}>
-              Sign out all other devices
-            </button>
-          )}
+          <p className="mt-1.5 text-muted">
+            {active.length > 1 ? 'Devices signed in right now.' : 'No other devices are signed in.'}
+          </p>
         </div>
-        <ul className="mt-2.5">
+        {active.some((d) => !d.current) && (
+          <button className="danger" onClick={() => run(endOtherSessions)} disabled={busy}>
+            Sign out all other devices
+          </button>
+        )}
+      </div>
+      <FitTable>
+        <thead>
+          <tr>
+            <th>Device</th>
+            <th>User</th>
+            <th>Location</th>
+            <th>Signed in</th>
+            <th>Last active</th>
+            <th></th>
+          </tr>
+        </thead>
+        <tbody>
           {active.map((d) => (
-            <li key={d.id} className="flex items-center gap-3 border-b border-line py-2.5 last:border-b-0">
-              <span className="min-w-0 flex-1">
-                <strong className="font-semibold">{d.device_name}</strong>
-                <small className="block text-muted">
-                  {d.user_name} · {place(d)} · last active {formatDateTime(d.last_seen_at)}
-                </small>
-              </span>
-              {d.current ? (
-                <span className="font-medium text-good">This device</span>
-              ) : (
-                <button onClick={() => run(() => endSession(d.id))} disabled={busy}>
-                  Sign out
-                </button>
-              )}
-            </li>
+            <tr key={d.id}>
+              <td>
+                <DeviceCell device={d}>
+                  {d.current && <span className="block text-[12px] text-good">This device</span>}
+                </DeviceCell>
+              </td>
+              <td>{d.user_name}</td>
+              <td>
+                <PlaceCell device={d} />
+              </td>
+              <td>{formatDateTime(d.created_at)}</td>
+              <td>
+                {isActiveNow(d) ? (
+                  <span className="font-medium text-good">Active now</span>
+                ) : (
+                  formatDateTime(d.last_seen_at)
+                )}
+              </td>
+              <td className="actions-cell">
+                {!d.current && (
+                  <button onClick={() => run(() => endSession(d.id))} disabled={busy}>
+                    Sign out
+                  </button>
+                )}
+              </td>
+            </tr>
           ))}
-        </ul>
-      </section>
+        </tbody>
+      </FitTable>
 
       <h3 className="mb-3">Recent sign-ins</h3>
       <FitTable>
@@ -109,7 +172,7 @@ export function SettingsPage() {
           <tr>
             <th>Device</th>
             <th>User</th>
-            <th>Place</th>
+            <th>Location</th>
             <th>Signed in</th>
             <th>Status</th>
           </tr>
@@ -118,11 +181,14 @@ export function SettingsPage() {
           {history.map((d) => (
             <tr key={d.id}>
               <td>
-                {d.device_name}
-                {d.new_device && <span className="ml-2 font-medium text-bad">New device</span>}
+                <DeviceCell device={d}>
+                  {d.new_device && <span className="block text-[12px] text-bad">New device</span>}
+                </DeviceCell>
               </td>
               <td>{d.user_name}</td>
-              <td>{place(d)}</td>
+              <td>
+                <PlaceCell device={d} />
+              </td>
               <td>{formatDateTime(d.created_at)}</td>
               <td>{d.active ? 'Signed in' : 'Signed out'}</td>
             </tr>

@@ -1,6 +1,9 @@
 import { apiClient } from './client'
 import type { DeviceSession } from '../types'
 
+/** Sent on window when the alert changes a device, so that an open device list reloads. */
+export const DEVICES_CHANGED = 'gym-devices-changed'
+
 export function listSessions() {
   return apiClient.get<DeviceSession[]>('/api/security/sessions').then((r) => r.data)
 }

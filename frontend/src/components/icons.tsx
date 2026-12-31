@@ -240,3 +240,29 @@ export function IconShield(props: IconProps) {
     </Base>
   )
 }
+
+export function IconChevronDown(props: IconProps) {
+  return (
+    <Base {...props}>
+      <path d="M6 9l6 6 6-6" />
+    </Base>
+  )
+}
+
+export function IconMonitor(props: IconProps) {
+  return (
+    <Base {...props}>
+      <rect x="3" y="4" width="18" height="12" rx="1.5" />
+      <path d="M12 16v4M8 20h8" />
+    </Base>
+  )
+}
+
+export function IconPhone(props: IconProps) {
+  return (
+    <Base {...props}>
+      <rect x="7" y="2.5" width="10" height="19" rx="2" />
+      <path d="M11 18.5h2" />
+    </Base>
+  )
+}
