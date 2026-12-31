@@ -231,3 +231,12 @@ export function IconKey(props: IconProps) {
     </Base>
   )
 }
+
+export function IconShield(props: IconProps) {
+  return (
+    <Base {...props}>
+      <path d="M12 3l7.5 3v5.5c0 4.5-3 8-7.5 9.5-4.5-1.5-7.5-5-7.5-9.5V6z" />
+      <path d="M9 12l2.2 2.2L15.2 10" />
+    </Base>
+  )
+}

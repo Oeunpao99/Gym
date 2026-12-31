@@ -10,6 +10,7 @@ import { InvoicePage } from './pages/admin/InvoicePage'
 import { MemberBillingPage } from './pages/admin/MemberBillingPage'
 import { TrainerPage } from './pages/admin/TrainerPage'
 import { LeadsPage } from './pages/admin/LeadsPage'
+import { SettingsPage } from './pages/admin/SettingsPage'
 import { GenericEntityPage } from './pages/generic/GenericEntityPage'
 import { TvKioskPage } from './pages/kiosk/TvKioskPage'
 
@@ -33,6 +34,7 @@ function App() {
           <Route path="/trainers" element={<GenericEntityPage entityKey="trainers" />} />
           <Route path="/trainers/:id" element={<TrainerPage />} />
           <Route path="/promotions" element={<GenericEntityPage entityKey="promotions" />} />
+          <Route path="/settings" element={<SettingsPage />} />
         </Route>
       </Route>
 

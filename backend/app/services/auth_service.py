@@ -11,11 +11,12 @@ def authenticate(db: Session, username: str, password: str) -> User | None:
     return user
 
 
-def issue_token(user: User) -> str:
+def issue_token(user: User, session_id: str) -> str:
     return create_access_token(
         {
             "sub": user.username,
             "uid": user.id,
+            "sid": session_id,
             "name": user.name,
             "role": user.role.value,
             "branch": user.branch,

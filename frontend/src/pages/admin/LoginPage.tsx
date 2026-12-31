@@ -5,7 +5,10 @@ import { useAuth } from '../../auth/AuthContext'
 import { Barbell } from '../../components/Barbell'
 import { Brand } from '../../components/Brand'
 
-const DEMO_ACCOUNTS = [{ username: 'manager', password: 'manager123', label: 'Management' }]
+// Only shown while developing, never on the live site.
+const DEMO_ACCOUNTS = import.meta.env.DEV
+  ? [{ username: 'manager', password: 'manager123', label: 'Management' }]
+  : []
 
 export function LoginPage() {
   const { user, login } = useAuth()
@@ -70,16 +73,18 @@ export function LoginPage() {
               {submitting ? 'Signing in...' : 'Sign in'}
             </button>
           </form>
-          <div className="border-t border-line pt-4">
-            <p className="mb-1.5 text-muted">Demo account:</p>
-            <ul>
-              {DEMO_ACCOUNTS.map((acc) => (
-                <li key={acc.username}>
-                  {acc.label}: <code>{acc.username}</code> / <code>{acc.password}</code>
-                </li>
-              ))}
-            </ul>
-          </div>
+          {DEMO_ACCOUNTS.length > 0 && (
+            <div className="border-t border-line pt-4">
+              <p className="mb-1.5 text-muted">Demo account:</p>
+              <ul>
+                {DEMO_ACCOUNTS.map((acc) => (
+                  <li key={acc.username}>
+                    {acc.label}: <code>{acc.username}</code> / <code>{acc.password}</code>
+                  </li>
+                ))}
+              </ul>
+            </div>
+          )}
         </div>
       </div>
     </div>

@@ -48,7 +48,7 @@ export function ChangePasswordModal({ username, onClose }: { username: string; o
         </div>
         {saved ? (
           <div role="status">
-            <p>Use the new password the next time you sign in.</p>
+            <p>Use the new password the next time you sign in. Your other devices have been signed out.</p>
             <div className="modal-actions">
               <button className="primary" onClick={onClose} autoFocus>
                 Done

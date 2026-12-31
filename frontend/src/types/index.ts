@@ -137,6 +137,22 @@ export interface LeadDetail extends Lead {
   messages: LeadMessage[]
 }
 
+/** One sign-in on one device. */
+export interface DeviceSession {
+  id: string
+  user_name: string
+  device_name: string
+  ip: string | null
+  location: string | null
+  created_at: string
+  last_seen_at: string
+  active: boolean
+  /** The device you are using now. */
+  current: boolean
+  new_device: boolean
+  needs_review: boolean
+}
+
 export interface BotStatus {
   configured: boolean
   /** True on the live site, where staff connect the bot with a button. */

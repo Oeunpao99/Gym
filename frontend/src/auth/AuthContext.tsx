@@ -1,5 +1,5 @@
 import { createContext, useContext, useEffect, useState, type ReactNode } from 'react'
-import { login as loginRequest } from '../api/auth'
+import { login as loginRequest, logout as logoutRequest } from '../api/auth'
 import { setAuthToken, setUnauthorizedHandler } from '../api/client'
 import type { User } from '../types'
 
@@ -64,6 +64,8 @@ export function AuthProvider({ children }: { children: ReactNode }) {
   }
 
   function logout() {
+    // Signing out here works even when the server cannot be reached.
+    if (token) logoutRequest(token).catch(() => {})
     localStorage.removeItem(STORAGE_KEY)
     setAuthToken(null)
     setUser(null)

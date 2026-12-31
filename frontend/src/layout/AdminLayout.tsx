@@ -4,6 +4,7 @@ import { useAuth } from '../auth/AuthContext'
 import { Brand } from '../components/Brand'
 import { ChangePasswordModal } from '../components/ChangePasswordModal'
 import { InstallApp } from '../components/InstallApp'
+import { NewDeviceAlert } from '../components/NewDeviceAlert'
 import {
   IconBuilding,
   IconCard,
@@ -17,6 +18,7 @@ import {
   IconPeople,
   IconScanner,
   IconSearch,
+  IconShield,
   IconTag,
   IconUser,
 } from '../components/icons'
@@ -45,6 +47,10 @@ const NAV_GROUPS: { label: string; items: { label: string; to: string; icon: Rea
       { label: 'Promotions', to: '/promotions', icon: <IconGift /> },
       { label: 'Branches', to: '/branches', icon: <IconBuilding /> },
     ],
+  },
+  {
+    label: 'System',
+    items: [{ label: 'Settings', to: '/settings', icon: <IconShield /> }],
   },
 ]
 
@@ -166,6 +172,7 @@ export function AdminLayout() {
           </button>
         </header>
         <main className="px-7 pt-7 pb-12 print:p-0! max-desk:px-4 max-desk:pt-5 max-desk:pb-10">
+          <NewDeviceAlert onChangePassword={() => setChangingPassword(true)} />
           <Outlet />
         </main>
       </div>

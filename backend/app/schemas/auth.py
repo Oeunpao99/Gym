@@ -6,6 +6,7 @@ from app.schemas.common import ORMModel
 class LoginRequest(ORMModel):
     username: str
     password: str
+    device_id: str | None = Field(None, min_length=16, max_length=64)
 
 
 class UserOut(ORMModel):
