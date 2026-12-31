@@ -1,6 +1,7 @@
 from datetime import date
 
 from app.schemas.common import ORMModel
+from app.schemas.purchase import PaymentMethod
 
 
 class MemberCreate(ORMModel):
@@ -14,25 +15,24 @@ class MemberCreate(ORMModel):
     member_code: str | None = None
     branch: str | None = None
     promotion_id: int | None = None
-    status: str | None = None
-    allow_direct_approval: bool = False
+    # How they paid for the first package; required unless it is free.
+    payment_method: PaymentMethod | None = None
+    trainer_id: int | None = None
+    # Set when a lead becomes a member.
+    lead_id: int | None = None
 
 
 class MemberUpdate(ORMModel):
-    member_code: str | None = None
+    """Contact details only: packages and hours change by selling a package."""
+
     name: str
     email: str | None = ""
     phone: str | None = ""
-    membership_type: str
     join_date: date | None = None
-    expiry_date: date | None = None
-    days_left: int | None = 0
-    status: str | None = None
     remarks: str | None = ""
     photo_url: str | None = ""
     branch: str | None = None
-    promotion_id: int | None = None
-    promotion_applied: str | None = ""
+    trainer_id: int | None = None
 
 
 class MemberOut(ORMModel):
@@ -43,11 +43,12 @@ class MemberOut(ORMModel):
     phone: str | None = ""
     membership_type: str
     join_date: date | None = None
-    expiry_date: date | None = None
-    days_left: int
     status: str
     remarks: str | None = ""
     photo_url: str | None = ""
     branch: str | None = None
     promotion_id: int | None = None
+    trainer_id: int | None = None
     promotion_applied: str | None = None
+    trainer_name: str | None = None
+    minutes_left: int | None = None

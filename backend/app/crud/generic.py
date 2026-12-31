@@ -1,6 +1,6 @@
 """Small generic CRUD helpers shared by the simple entity routers (branches,
-membership_types, walkins, reports) and used as the storage layer underneath the
-bespoke-defaulting routers (approvals, renewals, promotions) - ported from server.js's
+membership_types, trainers) and used as the storage layer underneath the
+bespoke-defaulting routers (such as promotions) - ported from server.js's
 registerCrud, but defaulting/normalization rules stay in each router since they differ
 per entity (see server.js's per-entity special-casing that registerCrud itself didn't
 fully abstract away either).

@@ -10,7 +10,7 @@ from sqlalchemy.orm import Session
 
 from app.models.enums import PromotionStatus
 from app.models.promotion import Promotion
-from app.services.dates import Duration, duration_from_membership, today
+from app.services.dates import today
 
 
 def promotion_display_name(promo: Promotion) -> str:
@@ -33,14 +33,7 @@ def membership_matches_promotion(promo: Promotion, membership_type: str | None) 
     if not selected:
         return True
     options = [item.strip().lower() for item in applicable.split(",") if item.strip()]
-    if selected.lower() in options:
-        return True
-
-    required = duration_from_membership(selected, 0)
-    return (
-        int(promo.base_duration_value or 0) == required.value
-        and str(promo.base_duration_unit or "months").lower().startswith(required.unit[:-1])
-    )
+    return selected.lower() in options
 
 
 def promotion_is_selectable(promo: Promotion, membership_type: str | None, as_of: date | None = None) -> bool:
@@ -79,8 +72,8 @@ def load_valid_promotion(
     return promo
 
 
-def promo_extra_duration(promo: Promotion) -> Duration:
-    return Duration(value=int(promo.extra_duration_value or 0), unit=promo.extra_duration_unit or "days")
+def promo_bonus_hours(promo: Promotion) -> int:
+    return int(promo.extra_duration_value or 0) if promo.extra_duration_unit == "hours" else 0
 
 
 def increment_promotion_usage(db: Session, promo: Promotion) -> None:

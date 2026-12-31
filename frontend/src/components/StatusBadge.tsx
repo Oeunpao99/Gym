@@ -1,28 +1,33 @@
-const STATUS_CLASS: Record<string, string> = {
-  Active: 'badge-active',
-  allowed: 'badge-allowed',
-  Approved: 'badge-approved',
-  Renewing: 'badge-renewing',
-  'Pending for Approval': 'badge-pending',
-  Pending: 'badge-pending',
-  Expire: 'badge-expire',
-  Expired: 'badge-expired',
-  blocked: 'badge-blocked',
-  Rejected: 'badge-rejected',
-  not_found: 'badge-not_found',
-  Inactive: 'badge-inactive',
-  Converted: 'badge-converted',
+const TONES = {
+  good: 'text-good',
+  warn: 'text-warn',
+  bad: 'text-bad',
+  info: 'text-info',
+  neutral: 'text-muted',
 }
 
-function statusClass(status: string | null | undefined): string {
-  const normalized = (status ?? '').trim().toLowerCase()
-  if (!normalized) return 'badge-neutral'
-  for (const [key, cls] of Object.entries(STATUS_CLASS)) {
-    if (key.toLowerCase() === normalized) return cls
-  }
-  return 'badge-neutral'
+/** Keys are lower case; anything not listed is neutral. */
+const STATUS_TONE: Record<string, keyof typeof TONES> = {
+  active: 'good',
+  allowed: 'good',
+  paid: 'good',
+  free: 'info',
+  'no payment yet': 'warn',
+  'needs to pay': 'bad',
+  'low hours': 'warn',
+  'no hours': 'bad',
+  expired: 'bad',
+  blocked: 'bad',
+  not_found: 'bad',
+  converted: 'info',
+  hot: 'good',
+  warm: 'warn',
+  new: 'info',
+  contacted: 'warn',
+  customer: 'good',
 }
 
 export function StatusBadge({ status }: { status: string | null | undefined }) {
-  return <span className={`badge ${statusClass(status)}`}>{status ?? '—'}</span>
+  const tone = STATUS_TONE[(status ?? '').trim().toLowerCase()] ?? 'neutral'
+  return <span className={`font-semibold whitespace-nowrap ${TONES[tone]}`}>{status ?? '—'}</span>
 }

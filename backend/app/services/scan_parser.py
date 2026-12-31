@@ -56,6 +56,6 @@ def find_member_by_scan_code(db: Session, raw: str) -> tuple[Member | None, str]
 
     query = db.query(Member).filter(func.upper(Member.member_code) == code.upper())
     member = query.first()
-    if not member and numeric_id is not None:
+    if not member and numeric_id is not None and numeric_id <= 2_147_483_647:  # Postgres integer limit
         member = db.get(Member, numeric_id)
     return member, code

@@ -9,6 +9,9 @@ class Settings(BaseSettings):
     access_token_expire_minutes: int = 480
     cors_origins: str = "http://localhost:5173"
     port: int = 8000
+    # From @BotFather in Telegram. The bot stays off while this is empty.
+    telegram_bot_token: str = ""
+    telegram_api_url: str = "https://api.telegram.org"
 
     @property
     def cors_origin_list(self) -> list[str]:

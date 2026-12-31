@@ -1,25 +1,36 @@
+from contextlib import asynccontextmanager
+
 from fastapi import FastAPI
 from fastapi.middleware.cors import CORSMiddleware
 
 from app.config import settings
 from app.routers import (
     app_info,
-    approvals,
     auth,
     branches,
     checkins,
     export,
+    leads,
     members,
     membership_types,
     promotions,
-    renewals,
+    purchases,
     reports,
     scan,
+    trainers,
     tv,
-    walkins,
+    visits,
 )
+from app.services import lead_bot_runner
 
-app = FastAPI(title="Gym Membership API")
+
+@asynccontextmanager
+async def lifespan(_app: FastAPI):
+    lead_bot_runner.start()
+    yield
+
+
+app = FastAPI(title="P-Latte Gym API", lifespan=lifespan)
 
 app.add_middleware(
     CORSMiddleware,
@@ -33,13 +44,14 @@ for router_module in (
     app_info,
     auth,
     members,
-    approvals,
-    renewals,
+    purchases,
     membership_types,
     branches,
     promotions,
     reports,
-    walkins,
+    leads,
+    trainers,
+    visits,
     checkins,
     tv,
     scan,

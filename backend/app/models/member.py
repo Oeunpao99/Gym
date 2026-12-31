@@ -1,10 +1,11 @@
 from datetime import date
 
 from sqlalchemy import Date, ForeignKey, String, Text
-from sqlalchemy.orm import Mapped, mapped_column
+from sqlalchemy.orm import Mapped, mapped_column, relationship
 
 from app.database import Base
 from app.models.enums import MemberStatus, str_enum
+from app.models.trainer import Trainer
 
 
 class Member(Base):
@@ -17,11 +18,12 @@ class Member(Base):
     phone: Mapped[str | None] = mapped_column(String(40), default="")
     membership_type: Mapped[str] = mapped_column(String(40))
     join_date: Mapped[date | None] = mapped_column(Date, nullable=True)
+    # expiry_date, days_left and status are no longer used: members have hours, not an end date.
     expiry_date: Mapped[date | None] = mapped_column(Date, nullable=True)
     days_left: Mapped[int] = mapped_column(default=0)
     status: Mapped[MemberStatus] = mapped_column(
         str_enum(MemberStatus, 30),
-        default=MemberStatus.PENDING,
+        default=MemberStatus.ACTIVE,
         index=True,
     )
     remarks: Mapped[str | None] = mapped_column(Text, default="")
@@ -31,3 +33,14 @@ class Member(Base):
     branch: Mapped[str | None] = mapped_column(String(120), default="", index=True)
     promotion_id: Mapped[int | None] = mapped_column(ForeignKey("promotions.id"), nullable=True)
     promotion_applied: Mapped[str | None] = mapped_column(Text, nullable=True)
+    # Remaining hours in minutes; null means unlimited, negative means time owed.
+    minutes_left: Mapped[int | None] = mapped_column(nullable=True)
+    # Deleting a trainer unassigns their members rather than blocking the delete.
+    trainer_id: Mapped[int | None] = mapped_column(
+        ForeignKey("trainers.id", ondelete="SET NULL"), nullable=True, index=True
+    )
+    trainer: Mapped[Trainer | None] = relationship(lazy="joined")
+
+    @property
+    def trainer_name(self) -> str | None:
+        return self.trainer.name if self.trainer else None

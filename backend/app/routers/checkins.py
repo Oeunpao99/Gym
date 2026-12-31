@@ -2,7 +2,7 @@ from fastapi import APIRouter, Depends
 from sqlalchemy.orm import Session
 
 from app.database import get_db
-from app.deps import CurrentUser, get_current_user, is_branch_manager
+from app.deps import get_current_user
 from app.models.checkin import Checkin
 from app.models.member import Member
 from app.schemas.checkin import CheckinOut
@@ -32,7 +32,7 @@ def _rows_to_out(rows) -> list[CheckinOut]:
 
 
 @router.get("", response_model=list[CheckinOut])
-def list_checkins(db: Session = Depends(get_db), user: CurrentUser = Depends(get_current_user)):
+def list_checkins(db: Session = Depends(get_db)):
     query = db.query(
         Checkin,
         Member.name,
@@ -40,7 +40,5 @@ def list_checkins(db: Session = Depends(get_db), user: CurrentUser = Depends(get
         Member.status,
         Member.photo_url,
     ).outerjoin(Member, Member.id == Checkin.member_id)
-    if is_branch_manager(user):
-        query = query.filter(Checkin.branch == user.branch)
     rows = query.order_by(Checkin.id.desc()).limit(100).all()
     return _rows_to_out(rows)

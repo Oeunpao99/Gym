@@ -1,19 +1,23 @@
 import { useEffect, useState } from 'react'
-import { useParams } from 'react-router-dom'
+import { useNavigate, useParams } from 'react-router-dom'
 import { entitySchemas } from '../../config/entitySchemas'
 import { createEntity, deleteEntity, listEntities, updateEntity } from '../../api/entities'
 import { EntityTable } from '../../components/EntityTable'
+import { ConfirmDialog } from '../../components/ConfirmDialog'
 import { EntityModal } from '../../components/EntityModal'
+import { SkeletonTable } from '../../components/Skeleton'
 
 export function GenericEntityPage({ entityKey: entityKeyProp }: { entityKey?: string } = {}) {
   const { entityKey: entityKeyParam } = useParams<{ entityKey: string }>()
   const entityKey = entityKeyProp ?? entityKeyParam
   const schema = entityKey ? entitySchemas[entityKey] : undefined
 
+  const navigate = useNavigate()
   const [rows, setRows] = useState<Record<string, unknown>[]>([])
   const [loading, setLoading] = useState(true)
   const [editing, setEditing] = useState<Record<string, unknown> | null>(null)
   const [showModal, setShowModal] = useState(false)
+  const [deleting, setDeleting] = useState<Record<string, unknown> | null>(null)
 
   async function refresh() {
     if (!schema) return
@@ -31,7 +35,8 @@ export function GenericEntityPage({ entityKey: entityKeyProp }: { entityKey?: st
   if (!schema) return <p>Unknown entity: {entityKey}</p>
 
   function openAdd() {
-    setEditing({})
+    const defaults = schema!.formFields.filter((f) => f.defaultValue !== undefined)
+    setEditing(Object.fromEntries(defaults.map((f) => [f.key, f.defaultValue])))
     setShowModal(true)
   }
 
@@ -53,26 +58,40 @@ export function GenericEntityPage({ entityKey: entityKeyProp }: { entityKey?: st
   }
 
   async function handleDelete(row: Record<string, unknown>) {
-    if (!confirm(`Delete this ${schema!.title.toLowerCase()} entry?`)) return
     await deleteEntity(schema!.apiPath, Number(row.id))
     await refresh()
   }
 
   return (
-    <div className="page">
+    <div>
       <div className="page-header">
         <h2>{schema.title}</h2>
         <button className="primary" onClick={openAdd}>
-          Add {schema.title}
+          Add {schema.singular}
         </button>
       </div>
       {loading ? (
-        <div className="loading-state">
-          <span className="spinner" />
-          Loading...
-        </div>
+        <SkeletonTable />
       ) : (
-        <EntityTable schema={schema} rows={rows} onEdit={openEdit} onDelete={handleDelete} />
+        <EntityTable
+          schema={schema}
+          rows={rows}
+          onEdit={openEdit}
+          onDelete={setDeleting}
+          extraActions={
+            entityKey === 'trainers'
+              ? (row) => <button onClick={() => navigate(`/trainers/${row.id}`)}>Students</button>
+              : undefined
+          }
+        />
+      )}
+      {deleting && (
+        <ConfirmDialog
+          title={`Delete ${deleting.name ?? deleting.promotion_name ?? `this ${schema.singular}`}?`}
+          message={schema.deleteNote}
+          onConfirm={() => handleDelete(deleting)}
+          onClose={() => setDeleting(null)}
+        />
       )}
       {showModal && editing && (
         <EntityModal schema={schema} initial={editing} onSave={handleSave} onClose={() => setShowModal(false)} />

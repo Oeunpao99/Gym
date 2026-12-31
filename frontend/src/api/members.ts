@@ -1,11 +1,12 @@
 import { apiClient } from './client'
-import type { Member, Renewal } from '../types'
+import type { Member, PaymentMethod } from '../types'
 
 export interface MemberFilters {
   branch?: string
   status?: string
   membership_type?: string
   search?: string
+  limit?: number
 }
 
 export function listMembers(filters: MemberFilters = {}) {
@@ -14,18 +15,6 @@ export function listMembers(filters: MemberFilters = {}) {
 
 export function getMember(id: number) {
   return apiClient.get<Member>(`/api/members/${id}`).then((r) => r.data)
-}
-
-export function getMemberByCode(code: string) {
-  return apiClient.get<Member>(`/api/members/code/${encodeURIComponent(code)}`).then((r) => r.data)
-}
-
-export function getMemberRenewals(id: number) {
-  return apiClient.get<Renewal[]>(`/api/members/${id}/renewals`).then((r) => r.data)
-}
-
-export function getMemberPromotions(id: number) {
-  return apiClient.get<Renewal[]>(`/api/members/${id}/promotions`).then((r) => r.data)
 }
 
 export interface MemberCreatePayload {
@@ -39,15 +28,17 @@ export interface MemberCreatePayload {
   member_code?: string
   branch?: string
   promotion_id?: number | null
-  status?: string
-  allow_direct_approval?: boolean
+  payment_method?: PaymentMethod | null
+  trainer_id?: number | null
+  /** Links the new member to the lead they came from. */
+  lead_id?: number
 }
 
 export function createMember(payload: MemberCreatePayload) {
   return apiClient.post<Member>('/api/members', payload).then((r) => r.data)
 }
 
-export function updateMember(id: number, payload: Partial<Member>) {
+export function updateMember(id: number, payload: Partial<MemberCreatePayload>) {
   return apiClient.put<Member>(`/api/members/${id}`, payload).then((r) => r.data)
 }
 

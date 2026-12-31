@@ -1,4 +1,4 @@
-export type FieldType = 'text' | 'number' | 'date' | 'select' | 'checkbox' | 'textarea'
+export type FieldType = 'text' | 'number' | 'money' | 'date' | 'select' | 'checkbox' | 'textarea' | 'image'
 
 export interface FieldSchema {
   key: string
@@ -6,37 +6,54 @@ export interface FieldSchema {
   type: FieldType
   options?: string[]
   readOnly?: boolean
+  required?: boolean
+  /** An emptied number field is saved as null instead of 0. */
+  nullable?: boolean
+  /** Initial value when adding a new record. */
+  defaultValue?: unknown
+  /** Load select options from another entity's records, using `valueKey` of each. */
+  optionsFrom?: { apiPath: string; valueKey: string }
+  /** Table only: show the picture stored under this key in front of the value. */
+  photoKey?: string
+  /** Table only: hidden when the screen is too narrow for every column. Still in the edit form. */
+  optional?: boolean
 }
 
 export interface EntitySchema {
   key: string
   title: string
+  singular: string
   apiPath: string
   columns: FieldSchema[]
   formFields: FieldSchema[]
+  /** What else happens on delete, shown before confirming. */
+  deleteNote?: string
 }
 
 export const entitySchemas: Record<string, EntitySchema> = {
-  'membership-types': {
-    key: 'membership-types',
-    title: 'Membership Types',
+  packages: {
+    key: 'packages',
+    title: 'Packages',
+    singular: 'package',
+    deleteNote: 'Members who bought it keep their hours. This cannot be undone.',
     apiPath: '/api/membership-types',
     columns: [
-      { key: 'name', label: 'Name', type: 'text' },
-      { key: 'duration_days', label: 'Duration (days)', type: 'number' },
-      { key: 'price', label: 'Price', type: 'number' },
+      { key: 'name', label: 'Package', type: 'text' },
+      { key: 'hours', label: 'Hours', type: 'number' },
+      { key: 'price', label: 'Price', type: 'money' },
       { key: 'description', label: 'Description', type: 'text' },
     ],
     formFields: [
-      { key: 'name', label: 'Name', type: 'text' },
-      { key: 'duration_days', label: 'Duration (days)', type: 'number' },
-      { key: 'price', label: 'Price', type: 'number' },
+      { key: 'name', label: 'Package name (for example 100 Hours)', type: 'text', required: true },
+      { key: 'hours', label: 'Hours', type: 'number', nullable: true, required: true },
+      { key: 'price', label: 'Price ($)', type: 'money', nullable: true, required: true },
       { key: 'description', label: 'Description', type: 'textarea' },
     ],
   },
   branches: {
     key: 'branches',
     title: 'Branches',
+    singular: 'branch',
     apiPath: '/api/branches',
     columns: [
       { key: 'code', label: 'Code', type: 'text' },
@@ -51,88 +68,83 @@ export const entitySchemas: Record<string, EntitySchema> = {
       { key: 'phone', label: 'Phone', type: 'text' },
     ],
   },
-  walkins: {
-    key: 'walkins',
-    title: 'Walk-ins',
-    apiPath: '/api/walkins',
+  trainers: {
+    key: 'trainers',
+    title: 'Trainers',
+    singular: 'trainer',
+    deleteNote: 'Their members stay, but will have no trainer. This cannot be undone.',
+    apiPath: '/api/trainers',
     columns: [
-      { key: 'name', label: 'Name', type: 'text' },
+      { key: 'name', label: 'Name', type: 'text', photoKey: 'photo_url' },
       { key: 'phone', label: 'Phone', type: 'text' },
-      { key: 'time', label: 'Time', type: 'text' },
-      { key: 'purpose', label: 'Purpose', type: 'text' },
+      { key: 'email', label: 'Email', type: 'text', optional: true },
+      { key: 'specialty', label: 'Specialty', type: 'text' },
+      { key: 'branch', label: 'Branch', type: 'text', optional: true },
+      { key: 'hire_date', label: 'Hire Date', type: 'date', optional: true },
       { key: 'status', label: 'Status', type: 'text' },
-      { key: 'converted', label: 'Converted', type: 'checkbox' },
     ],
     formFields: [
-      { key: 'name', label: 'Name', type: 'text' },
+      { key: 'name', label: 'Name', type: 'text', required: true },
       { key: 'phone', label: 'Phone', type: 'text' },
-      { key: 'time', label: 'Time', type: 'text' },
-      { key: 'purpose', label: 'Purpose', type: 'text' },
-      { key: 'status', label: 'Status', type: 'text' },
-      { key: 'converted', label: 'Converted', type: 'checkbox' },
+      { key: 'email', label: 'Email', type: 'text' },
+      { key: 'specialty', label: 'Specialty', type: 'text' },
+      {
+        key: 'branch',
+        label: 'Branch',
+        type: 'select',
+        required: true,
+        optionsFrom: { apiPath: '/api/branches', valueKey: 'name' },
+      },
+      { key: 'hire_date', label: 'Hire Date', type: 'date' },
+      {
+        key: 'status',
+        label: 'Status',
+        type: 'select',
+        required: true,
+        options: ['Active', 'Inactive'],
+        defaultValue: 'Active',
+      },
+      { key: 'photo_url', label: 'Photo', type: 'image' },
+      { key: 'notes', label: 'Notes', type: 'textarea' },
     ],
   },
   promotions: {
     key: 'promotions',
     title: 'Promotions',
+    singular: 'promotion',
     apiPath: '/api/promotions',
     columns: [
       { key: 'promotion_code', label: 'Code', type: 'text' },
       { key: 'promotion_name', label: 'Name', type: 'text' },
-      { key: 'base_duration_value', label: 'Base Duration', type: 'number' },
-      { key: 'base_duration_unit', label: 'Base Unit', type: 'text' },
-      { key: 'extra_duration_value', label: 'Bonus Duration', type: 'number' },
-      { key: 'extra_duration_unit', label: 'Bonus Unit', type: 'text' },
-      { key: 'package_price', label: 'Price', type: 'number' },
-      { key: 'usage_limit', label: 'Usage Limit', type: 'number' },
-      { key: 'used_count', label: 'Used', type: 'number', readOnly: true },
+      { key: 'extra_duration_value', label: 'Bonus hours', type: 'number' },
+      { key: 'package_price', label: 'Special price', type: 'money' },
+      { key: 'applicable_membership_type', label: 'Only for', type: 'text', optional: true },
+      { key: 'usage_limit', label: 'Usage limit', type: 'number', optional: true },
+      { key: 'used_count', label: 'Used', type: 'number' },
       { key: 'status', label: 'Status', type: 'text' },
     ],
     formFields: [
-      { key: 'promotion_code', label: 'Code', type: 'text' },
-      { key: 'promotion_name', label: 'Name', type: 'text' },
-      { key: 'base_duration_value', label: 'Base Duration', type: 'number' },
+      { key: 'promotion_code', label: 'Code (leave empty to create one)', type: 'text' },
+      { key: 'promotion_name', label: 'Name', type: 'text', required: true },
+      { key: 'extra_duration_value', label: 'Bonus hours', type: 'number', defaultValue: 0 },
       {
-        key: 'base_duration_unit',
-        label: 'Base Unit',
-        type: 'select',
-        options: ['days', 'months', 'years'],
+        key: 'package_price',
+        label: 'Special price (leave empty for the normal price)',
+        type: 'money',
+        nullable: true,
       },
-      { key: 'extra_duration_value', label: 'Bonus Duration', type: 'number' },
-      {
-        key: 'extra_duration_unit',
-        label: 'Bonus Unit',
-        type: 'select',
-        options: ['days', 'months', 'years'],
-      },
-      { key: 'package_price', label: 'Price', type: 'number' },
-      { key: 'applicable_membership_type', label: 'Applicable Membership', type: 'text' },
-      { key: 'usage_limit', label: 'Usage Limit', type: 'number' },
+      { key: 'applicable_membership_type', label: 'Only for this package (leave empty for all)', type: 'text' },
+      { key: 'usage_limit', label: 'Usage limit (0 for no limit)', type: 'number', defaultValue: 0 },
       {
         key: 'status',
         label: 'Status',
         type: 'select',
+        required: true,
         options: ['Active', 'Inactive', 'Expired'],
+        defaultValue: 'Active',
       },
       { key: 'start_date', label: 'Start Date', type: 'date' },
       { key: 'end_date', label: 'End Date', type: 'date' },
-    ],
-  },
-  reports: {
-    key: 'reports',
-    title: 'Saved Reports',
-    apiPath: '/api/reports',
-    columns: [
-      { key: 'type', label: 'Type', type: 'text' },
-      { key: 'period_start', label: 'Period Start', type: 'date' },
-      { key: 'period_end', label: 'Period End', type: 'date' },
-      { key: 'generated_at', label: 'Generated At', type: 'text', readOnly: true },
-    ],
-    formFields: [
-      { key: 'type', label: 'Type', type: 'text' },
-      { key: 'period_start', label: 'Period Start', type: 'date' },
-      { key: 'period_end', label: 'Period End', type: 'date' },
-      { key: 'data', label: 'Data', type: 'textarea' },
     ],
   },
 }

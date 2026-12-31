@@ -1,0 +1,17 @@
+{
+  "id": "/",
+  "name": "P-Latte Gym",
+  "short_name": "P-Latte",
+  "description": "Check-ins, members, packages and trainers.",
+  "start_url": "/",
+  "scope": "/",
+  "display": "standalone",
+  "background_color": "#ffffff",
+  "theme_color": "#ffffff",
+  "icons": [
+    { "src": "/icon-192.png", "sizes": "192x192", "type": "image/png" },
+    { "src": "/icon-512.png", "sizes": "512x512", "type": "image/png" },
+    { "src": "/icon-maskable-512.png", "sizes": "512x512", "type": "image/png", "purpose": "maskable" }
+  ],
+  "shortcuts": [{ "name": "Check in", "url": "/scanner" }]
+}

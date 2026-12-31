@@ -1,19 +1,18 @@
-"""GET /api/reports/summary aggregation, ported from server.js query-for-query so the
-returned numbers match exactly (these are raw status-string/date comparisons, not the
-lifecycle-normalized values from services/lifecycle.py - the old app computed this summary
-independently of normalizeMemberLifecycle, and this keeps that same behavior)."""
+"""GET /api/reports/summary: the figures on the dashboard."""
 
 from __future__ import annotations
 
-from datetime import timedelta
+from datetime import date
 
-from sqlalchemy import func
+from sqlalchemy import func, or_
 from sqlalchemy.orm import Session
 
 from app.models.checkin import Checkin
 from app.models.member import Member
-from app.models.renewal import Renewal
+from app.models.purchase import Purchase
+from app.models.visit import Visit
 from app.services.dates import today
+from app.services.hours import LOW_MINUTES
 
 
 def _branch_filter(query, model, branch: str | None):
@@ -22,49 +21,63 @@ def _branch_filter(query, model, branch: str | None):
     return query
 
 
+def _sales(db: Session, branch: str | None, *conditions) -> tuple[int, float]:
+    count, total = (
+        _branch_filter(db.query(func.count(), func.coalesce(func.sum(Purchase.price), 0)), Purchase, branch)
+        .filter(*conditions)
+        .one()
+    )
+    return count, float(total)
+
+
+def monthly_activity(db: Session, branch: str | None, months: int = 12) -> list[dict]:
+    """Income, packages sold and members joined per month, oldest first, up to today."""
+    now = today()
+    # Months counted from year 0, which makes stepping across years plain subtraction.
+    current = now.year * 12 + now.month - 1
+    keys = [f"{m // 12:04d}-{m % 12 + 1:02d}" for m in range(current - months + 1, current + 1)]
+    start = date.fromisoformat(f"{keys[0]}-01")
+
+    sold_month = func.to_char(Purchase.purchased_at, "YYYY-MM")
+    sales = {
+        month: (count, float(total))
+        for month, count, total in _branch_filter(
+            db.query(sold_month, func.count(), func.sum(Purchase.price)), Purchase, branch
+        )
+        .filter(Purchase.purchased_at >= start)
+        .group_by(sold_month)
+    }
+    joined_month = func.to_char(Member.join_date, "YYYY-MM")
+    joined = dict(
+        _branch_filter(db.query(joined_month, func.count()), Member, branch)
+        .filter(Member.join_date >= start, Member.join_date <= now)
+        .group_by(joined_month)
+        .all()
+    )
+    return [
+        {
+            "month": key,
+            "sales": sales.get(key, (0, 0.0))[1],
+            "packages_sold": sales.get(key, (0, 0.0))[0],
+            "joined": joined.get(key, 0),
+        }
+        for key in keys
+    ]
+
+
 def build_summary(db: Session, branch: str | None) -> dict:
     now = today()
-    month_start = now.replace(day=1)
-    week_ahead = now + timedelta(days=7)
 
-    members_q = _branch_filter(db.query(Member), Member, branch)
-    total = members_q.count()
+    def members_where(*conditions) -> int:
+        return _branch_filter(db.query(Member), Member, branch).filter(*conditions).count()
 
-    active = _branch_filter(db.query(Member), Member, branch).filter(
-        func.lower(Member.status).like("%active%"),
-        (Member.expiry_date.is_(None)) | (Member.expiry_date >= now),
-    ).count()
-
-    pending = _branch_filter(db.query(Member), Member, branch).filter(
-        func.lower(Member.status).like("%pending%")
-    ).count()
-
-    renewing = _branch_filter(db.query(Member), Member, branch).filter(
-        func.lower(Member.status).like("%renewing%")
-    ).count()
-
-    expired = _branch_filter(db.query(Member), Member, branch).filter(
-        func.lower(Member.status).like("%expire%")
-        | ((Member.expiry_date.isnot(None)) & (Member.expiry_date < now))
-    ).count()
-
-    expiring_soon = _branch_filter(db.query(Member), Member, branch).filter(
-        Member.expiry_date.isnot(None),
-        Member.expiry_date >= now,
-        Member.expiry_date <= week_ahead,
-    ).count()
-
-    scans_today = _branch_filter(db.query(Checkin), Checkin, branch).filter(
-        func.date(Checkin.scanned_at) == now
-    ).count()
-
-    renewals_today = _branch_filter(db.query(Renewal), Renewal, branch).filter(
-        (Renewal.request_date == now) | (Renewal.processed_date == now)
-    ).count()
-
-    renewals_month = _branch_filter(db.query(Renewal), Renewal, branch).filter(
-        (Renewal.request_date >= month_start) | (Renewal.processed_date >= month_start)
-    ).count()
+    active = members_where(or_(Member.minutes_left.is_(None), Member.minutes_left > 0))
+    low_hours = members_where(Member.minutes_left > 0, Member.minutes_left <= LOW_MINUTES)
+    no_hours = members_where(Member.minutes_left <= 0)
+    in_gym = _branch_filter(db.query(Visit), Visit, branch).filter(Visit.checked_out_at.is_(None)).count()
+    checkins_today = _branch_filter(db.query(Visit), Visit, branch).filter(func.date(Visit.checked_in_at) == now).count()
+    sold_today, sales_today = _sales(db, branch, func.date(Purchase.purchased_at) == now)
+    sold_month, sales_month = _sales(db, branch, Purchase.purchased_at >= now.replace(day=1))
 
     by_membership_type = (
         _branch_filter(db.query(func.coalesce(Member.membership_type, "Unassigned").label("label"), func.count().label("count")), Member, branch)
@@ -107,7 +120,7 @@ def build_summary(db: Session, branch: str | None) -> dict:
             "branch": checkin.branch,
             "result": checkin.result,
             "notes": checkin.notes,
-            "name": member_name,
+            "member_name": member_name,
             "membership_type": membership_type,
             "status": member_status.value if hasattr(member_status, "value") else member_status,
         }
@@ -118,23 +131,18 @@ def build_summary(db: Session, branch: str | None) -> dict:
     by_branch_out = [{"label": row.label, "count": row.count} for row in by_branch]
 
     return {
-        "total_records": total,
+        "date": now,
         "active_members": active,
-        "pending_approvals": pending,
-        "renewing_members": renewing,
-        "expired_members": expired,
-        "expiring_soon": expiring_soon,
-        "scans_today": scans_today,
-        "renewals_today": renewals_today,
-        "renewals_this_month": renewals_month,
+        "low_hours": low_hours,
+        "no_hours": no_hours,
+        "in_gym": in_gym,
+        "checkins_today": checkins_today,
+        "sales_today": sales_today,
+        "packages_sold_today": sold_today,
+        "sales_this_month": sales_month,
+        "packages_sold_this_month": sold_month,
         "by_membership_type": by_membership_type_out,
         "by_branch": by_branch_out,
-        "daily_report": {
-            "date": now,
-            "by_membership_type": by_membership_type_out,
-            "total_active": active,
-            "total_renewal": renewals_today,
-            "total_expire": expired,
-        },
+        "monthly_activity": monthly_activity(db, branch),
         "recent_checkins": recent_checkins,
     }

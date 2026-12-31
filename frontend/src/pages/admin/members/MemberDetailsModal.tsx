@@ -1,8 +1,14 @@
 import { useEffect, useState } from 'react'
-import { QRCodeSVG } from 'qrcode.react'
-import { getMemberPromotions, getMemberRenewals } from '../../../api/members'
+import { Link } from 'react-router-dom'
+import { listPurchases } from '../../../api/purchases'
+import { listVisits } from '../../../api/visits'
+import { CloseButton } from '../../../components/CloseButton'
+import { FitTable } from '../../../components/FitTable'
 import { StatusBadge } from '../../../components/StatusBadge'
-import type { Member, Renewal } from '../../../types'
+import type { Member, Purchase, Visit } from '../../../types'
+import { formatPrice } from '../../../utils/money'
+import { formatBalance, formatDate, formatDateTime, formatMinutes } from '../../../utils/time'
+import { SkeletonList } from '../../../components/Skeleton'
 
 interface MemberDetailsModalProps {
   member: Member
@@ -10,36 +16,26 @@ interface MemberDetailsModalProps {
 }
 
 export function MemberDetailsModal({ member, onClose }: MemberDetailsModalProps) {
-  const [renewals, setRenewals] = useState<Renewal[]>([])
-  const [promotions, setPromotions] = useState<Renewal[]>([])
+  const [purchases, setPurchases] = useState<Purchase[] | null>(null)
+  const [visits, setVisits] = useState<Visit[] | null>(null)
 
   useEffect(() => {
-    getMemberRenewals(member.id).then(setRenewals)
-    getMemberPromotions(member.id).then(setPromotions)
+    listPurchases({ member_id: member.id }).then(setPurchases)
+    listVisits({ member_id: member.id, limit: 10 }).then(setVisits)
   }, [member.id])
-
-  function openCard(mode: 'view' | 'print' | 'png') {
-    const params = new URLSearchParams({ code: member.member_code })
-    if (mode === 'print') params.set('print', 'true')
-    if (mode === 'png') params.set('download', 'png')
-    window.open(`/card?${params.toString()}`, '_blank')
-  }
 
   return (
     <div className="modal-overlay" onClick={onClose}>
       <div className="modal" onClick={(e) => e.stopPropagation()}>
-        <h3>{member.name}</h3>
-        <div className="member-details-grid">
-          <div>
-            {member.photo_url && <img src={member.photo_url} alt={member.name} className="photo-preview" />}
-            <div className="qr-box">
-              <QRCodeSVG value={member.member_code} size={110} />
-              <span className="muted" style={{ fontSize: 12 }}>
-                Scan to check in
-              </span>
-            </div>
-          </div>
-          <div>
+        <div className="flex items-start justify-between gap-3">
+          <h3 className="wrap-anywhere">{member.name}</h3>
+          <CloseButton onClick={onClose} />
+        </div>
+        <div className="mb-5 flex flex-wrap gap-x-6 gap-y-4 [&_p]:mb-2.25 [&_strong]:font-medium [&_strong]:text-muted">
+          {member.photo_url && (
+            <img src={member.photo_url} alt={member.name} className="w-32.5 self-start rounded-lg" />
+          )}
+          <div className="min-w-0 flex-[1_1_220px] wrap-anywhere">
             <p>
               <strong>Code:</strong> {member.member_code}
             </p>
@@ -50,16 +46,19 @@ export function MemberDetailsModal({ member, onClose }: MemberDetailsModalProps)
               <strong>Phone:</strong> {member.phone || '—'}
             </p>
             <p>
-              <strong>Plan:</strong> {member.membership_type}
+              <strong>Last package:</strong> {member.membership_type}
+            </p>
+            <p>
+              <strong>Hours:</strong> {formatBalance(member.minutes_left)}
             </p>
             <p>
               <strong>Branch:</strong> {member.branch}
             </p>
             <p>
-              <strong>Join Date:</strong> {member.join_date}
+              <strong>Trainer:</strong> {member.trainer_name || '—'}
             </p>
             <p>
-              <strong>Expiry:</strong> {member.expiry_date} ({member.days_left} days left)
+              <strong>Join Date:</strong> {member.join_date}
             </p>
             <p>
               <strong>Status:</strong> <StatusBadge status={member.status} />
@@ -72,59 +71,74 @@ export function MemberDetailsModal({ member, onClose }: MemberDetailsModalProps)
           </div>
         </div>
 
-        <div className="card-actions">
-          <button onClick={() => openCard('view')}>Open Card</button>
-          <button onClick={() => openCard('print')}>Print Card</button>
-          <button onClick={() => openCard('png')}>Download PNG</button>
-        </div>
-
-        <h4>Renewal History</h4>
-        <div className="table-wrap">
-          <table>
+        <h4 className="mt-5.5 mb-2.5">Recent Visits</h4>
+        {!visits ? <SkeletonList rows={3} /> : <FitTable>
             <thead>
               <tr>
-                <th>Requested</th>
-                <th>Processed</th>
-                <th>Status</th>
-                <th>New Expiry</th>
-                <th>Promotion</th>
+                <th>Check in</th>
+                <th>Check out</th>
+                <th>Time used</th>
               </tr>
             </thead>
             <tbody>
-              {renewals.map((r) => (
-                <tr key={r.id}>
-                  <td>{r.request_date}</td>
-                  <td>{r.processed_date ?? '—'}</td>
-                  <td>{r.status}</td>
-                  <td>{r.new_end_date ?? '—'}</td>
-                  <td>{r.promotion_applied || '—'}</td>
+              {visits.map((v) => (
+                <tr key={v.id}>
+                  <td>{formatDateTime(v.checked_in_at)}</td>
+                  <td>{v.checked_out_at ? formatDateTime(v.checked_out_at) : 'Still inside'}</td>
+                  <td>{v.minutes_used === null ? '—' : formatMinutes(v.minutes_used)}</td>
                 </tr>
               ))}
-              {renewals.length === 0 && (
+              {visits.length === 0 && (
                 <tr>
-                  <td colSpan={5} className="empty-row">
-                    No renewals yet.
+                  <td colSpan={3} className="empty-row">
+                    No visits yet.
                   </td>
                 </tr>
               )}
             </tbody>
-          </table>
-        </div>
+          </FitTable>}
 
-        {promotions.length > 0 && (
-          <>
-            <h4>Promotions Applied</h4>
-            <ul>
-              {promotions.map((p) => (
-                <li key={p.id}>{p.promotion_applied}</li>
+        <div className="mt-5.5 mb-2.5 flex items-baseline justify-between">
+          <h4>Invoices</h4>
+          <Link className="text-link" to={`/members/${member.id}/billing`}>
+            Open billing
+          </Link>
+        </div>
+        {!purchases ? <SkeletonList rows={3} /> : <FitTable>
+            <thead>
+              <tr>
+                <th>Invoice</th>
+                <th>Date</th>
+                <th>Package</th>
+                <th>Paid</th>
+              </tr>
+            </thead>
+            <tbody>
+              {purchases.map((p) => (
+                <tr key={p.id}>
+                  <td>
+                    <Link className="text-link" to={`/invoices/${p.id}`}>
+                      {p.invoice_no}
+                    </Link>
+                  </td>
+                  <td>{formatDate(p.purchased_at)}</td>
+                  <td>
+                    {p.package}
+                    {p.bonus_hours > 0 && ` + ${p.bonus_hours} bonus hours`}
+                  </td>
+                  <td>{formatPrice(p.price)}</td>
+                </tr>
               ))}
-            </ul>
-          </>
-        )}
+              {purchases.length === 0 && (
+                <tr>
+                  <td colSpan={4} className="empty-row">
+                    No invoices yet.
+                  </td>
+                </tr>
+              )}
+            </tbody>
+          </FitTable>}
 
-        <div className="modal-actions">
-          <button onClick={onClose}>Close</button>
-        </div>
       </div>
     </div>
   )

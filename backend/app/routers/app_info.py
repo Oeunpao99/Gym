@@ -24,5 +24,4 @@ def app_info(request: Request):
     return {
         "origin": origin,
         "lan_url": lan_url,
-        "card_base_url": f"{lan_url}/card",
     }

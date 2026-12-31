@@ -1,18 +1,19 @@
-"""Seed base data for production: users, branches, membership types and demo members.
+"""Seed base data for production: users, branches, membership types, demo trainers and demo members.
 
 Usage (from the backend container):
     python -m scripts.seed                 # seed everything
     python -m scripts.seed --users         # seed only users
     python -m scripts.seed --branches      # seed only branches
     python -m scripts.seed --memberships   # seed only membership types
+    python -m scripts.seed --trainers      # seed only demo trainers
     python -m scripts.seed --members       # seed only demo members
 
-Safe to run repeatedly: existing table data is left untouched (members are only
-seeded when the members table is empty).
+Safe to run repeatedly: existing table data is left untouched (trainers and
+members are only seeded when their table is empty).
 """
 
 import sys
-from datetime import timedelta
+from datetime import datetime, timedelta, timezone
 from uuid import uuid4
 
 from sqlalchemy import select
@@ -21,55 +22,49 @@ from app.database import SessionLocal
 from app.models.branch import Branch
 from app.models.member import Member
 from app.models.membership_type import MembershipType
+from app.models.purchase import Purchase
+from app.models.trainer import Trainer
 from app.models.user import User
-from app.models.enums import MemberStatus, UserRole
+from app.models.enums import UserRole
 from app.security import hash_password
 from app.services.dates import today
 from app.services.member_codes import make_member_code
 
 USERS = [
     {
-        "username": "branch1",
-        "password": "branch123",
-        "name": "Downtown Manager",
-        "role": UserRole.BRANCH_MANAGER,
-        "branch": "Downtown",
-    },
-    {
-        "username": "branch2",
-        "password": "branch123",
-        "name": "Uptown Manager",
-        "role": UserRole.BRANCH_MANAGER,
-        "branch": "P'Sa Jas",
-    },
-    {
-        "username": "headoffice",
-        "password": "head123",
-        "name": "Head Office",
-        "role": UserRole.HEAD_OFFICE,
-        "branch": "Head Office",
-    },
-    {
-        "username": "ceo",
-        "password": "ceo123",
-        "name": "CEO",
-        "role": UserRole.CEO,
-        "branch": "All Branches",
+        "username": "manager",
+        "password": "manager123",
+        "name": "Manager",
+        "role": UserRole.MANAGEMENT,
+        "branch": None,
     },
 ]
 
 BRANCHES = [
-    {"code": "BR-001", "name": "Downtown", "address": "123 Main St", "phone": "(555) 000-1111"},
-    {"code": "BR-002", "name": "P'Sa Jas", "address": "456 High St", "phone": "(555) 222-3333"},
-    {"code": "BR-003", "name": "Jbar Ampov", "address": "Kampot", "phone": "064664644"},
+    {"code": "BR-001", "name": "Platter Branch", "address": "Kampot", "phone": "064664644"},
 ]
 
+# Packages of hours at $3 per hour.
 MEMBERSHIP_TYPES = [
-    {"name": "1M", "duration_days": 30, "price": 29.99, "description": "1 month membership"},
-    {"name": "3M", "duration_days": 90, "price": 79.99, "description": "3 months membership"},
-    {"name": "6M", "duration_days": 180, "price": 149.99, "description": "6 months membership"},
-    {"name": "1Y", "duration_days": 365, "price": 249.99, "description": "12 months membership"},
-    {"name": "Free", "duration_days": 30, "price": 0.0, "description": "Complimentary membership"},
+    {"name": "100 Hours", "hours": 100, "price": 300, "description": "100 hours"},
+    {"name": "300 Hours", "hours": 300, "price": 900, "description": "300 hours"},
+    {"name": "600 Hours", "hours": 600, "price": 1800, "description": "600 hours"},
+    {"name": "1200 Hours", "hours": 1200, "price": 3600, "description": "1200 hours"},
+    {"name": "Free Trial", "hours": 10, "price": 0.0, "description": "10 free hours"},
+]
+
+# name, specialty, days since hired
+TRAINERS = [
+    ("Sambath Keo", "Strength training", 1460),
+    ("Sreyneang Ros", "Yoga", 1120),
+    ("Vuthy Mao", "Boxing", 980),
+    ("Channary Pich", "Weight loss", 830),
+    ("Piseth Long", "Bodybuilding", 710),
+    ("Maly Seng", "Pilates", 560),
+    ("Rathana Oum", "CrossFit", 430),
+    ("Kimheng Touch", "Kickboxing", 310),
+    ("Leakhena Som", "Zumba", 190),
+    ("Borey Chhim", "Mobility and recovery", 75),
 ]
 
 MEMBERS_PER_BRANCH = 20
@@ -148,6 +143,20 @@ def seed_membership_types(db) -> int:
     return count
 
 
+def seed_membership_types(db) -> int:
+    count = 0
+    for item in MEMBERSHIP_TYPES:
+        exists = db.execute(
+            select(MembershipType).where(MembershipType.name == item["name"])
+        ).scalar_one_or_none()
+        if exists:
+            print(f"  skip membership type '{item['name']}' (already exists)")
+            continue
+        db.add(MembershipType(**item))
+        count += 1
+    return count
+
+
 def membership_type_name(membership_types: list[MembershipType], index: int) -> str:
     return membership_types[index % len(membership_types)].name
 
@@ -160,7 +169,34 @@ def expiry_offset_for(index: int) -> int:
     return 30 + (index * 11) % 250
 
 
+def seed_trainers(db) -> int:
+    if db.execute(select(Trainer.id).limit(1)).scalar_one_or_none() is not None:
+        print("  skip trainers (table already has data)")
+        return 0
+
+    db.flush()  # branches added in the same run
+    branches = list(db.execute(select(Branch).order_by(Branch.id)).scalars())
+    if not branches:
+        print("  skip trainers (seed branches first)")
+        return 0
+
+    for index, (name, specialty, days_employed) in enumerate(TRAINERS):
+        db.add(
+            Trainer(
+                name=name,
+                phone=f"012 {4400 + index:04d}",
+                email=f"{name.lower().replace(' ', '.')}@example.com",
+                specialty=specialty,
+                branch=branches[index % len(branches)].name,
+                hire_date=today() - timedelta(days=days_employed),
+                photo_url=f"https://i.pravatar.cc/300?img={index + 11}",
+            )
+        )
+    return len(TRAINERS)
+
+
 def seed_members(db) -> int:
+    db.flush()  # branches, packages and trainers added in the same run
     existing = db.execute(select(Member.id).limit(1)).scalar_one_or_none()
     if existing is not None:
         print("  skip members (table already has data)")
@@ -174,43 +210,49 @@ def seed_members(db) -> int:
         print("  skip members (seed branches and membership types first)")
         return 0
 
+    trainer_ids = list(db.execute(select(Trainer.id).order_by(Trainer.id)).scalars())
+
     count = 0
-    person_counter = 0
-    today_date = today()
+    now = datetime.now(timezone.utc)
     for branch in branches:
         for index in range(MEMBERS_PER_BRANCH):
-            plan_name = membership_type_name(membership_types, index)
-            plan = next(
-                (mt for mt in membership_types if mt.name == plan_name), None
-            )
-            duration_days = plan.duration_days if plan else 30
-            offset = expiry_offset_for(index)
-            join_date = today_date - timedelta(days=duration_days - offset)
-            expiry_date = today_date + timedelta(days=offset)
+            package = membership_types[index % len(membership_types)]
             name = SAMPLE_NAMES[index % len(SAMPLE_NAMES)]
-            first, _, last = name.partition(" ")
-            email = f"{first.lower()}.{last.lower()}@example.com"
-            phone = f"012 {3300 + person_counter:04d}"
-            person_counter += 1
+            joined_at = now - timedelta(days=(index * 17) % 170)
+            # Most members have used part of their hours; two are low and two have run out.
+            total = (package.hours or 0) * 60
+            minutes_left = {16: 180, 17: 45, 18: 0, 19: -30}.get(index, total * (100 - index * 5) // 100)
 
             member = Member(
                 member_code=f"SEED-{uuid4().hex[:10]}",
                 name=name,
-                email=email,
-                phone=phone,
-                membership_type=plan_name,
-                join_date=join_date,
-                expiry_date=expiry_date,
-                days_left=max(0, offset),
-                status=MemberStatus.ACTIVE,
-                remarks="",
-                photo_url="",
+                email=f"{name.lower().replace(' ', '.')}@example.com",
+                phone=f"012 {3300 + count:04d}",
+                membership_type=package.name,
+                join_date=joined_at.date(),
                 branch=branch.name,
+                trainer_id=trainer_ids[count % len(trainer_ids)] if trainer_ids else None,
+                minutes_left=minutes_left,
             )
             db.add(member)
             db.flush()
             member.member_code = make_member_code(member.id)
             member.photo_url = f"https://i.pravatar.cc/300?u={member.member_code}"
+            db.add(
+                Purchase(
+                    member_id=member.id,
+                    member_name=member.name,
+                    member_code=member.member_code,
+                    package=package.name,
+                    hours=package.hours,
+                    bonus_hours=0,
+                    price=package.price,
+                    payment_method=("Cash", "KHQR", "Card")[count % 3] if package.price > 0 else None,
+                    branch=branch.name,
+                    sold_by="Manager",
+                    purchased_at=joined_at,
+                )
+            )
             count += 1
     return count
 
@@ -220,6 +262,7 @@ def main() -> None:
     want_users = "--users" in args or not args
     want_branches = "--branches" in args or not args
     want_memberships = "--memberships" in args or not args
+    want_trainers = "--trainers" in args or not args
     want_members = "--members" in args or not args
 
     with SessionLocal() as db:
@@ -235,6 +278,10 @@ def main() -> None:
             print("Seeding membership types ...")
             n = seed_membership_types(db)
             print(f"  inserted {n} membership type(s)")
+        if want_trainers:
+            print("Seeding trainers ...")
+            n = seed_trainers(db)
+            print(f"  inserted {n} trainer(s)")
         if want_members:
             print("Seeding members ...")
             n = seed_members(db)

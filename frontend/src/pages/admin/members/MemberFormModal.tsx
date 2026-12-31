@@ -1,56 +1,68 @@
 import { useEffect, useState } from 'react'
 import { createMember, updateMember } from '../../../api/members'
 import { listEntities } from '../../../api/entities'
-import { canApprove, isBranchManager, useAuth } from '../../../auth/AuthContext'
-import type { Branch, Member, MembershipType, Promotion } from '../../../types'
+import { listPurchases } from '../../../api/purchases'
+import { errorMessage } from '../../../api/visits'
+import { PaidNotice } from '../../../components/PaidNotice'
+import { PaymentMethodField } from '../../../components/PaymentMethodField'
+import { PhotoField } from '../../../components/PhotoField'
+import { initials } from '../../../utils/initials'
+import { formatPrice } from '../../../utils/money'
+import type { Branch, Lead, Member, MembershipType, PaymentMethod, Promotion, Purchase, Trainer } from '../../../types'
 
 interface MemberFormModalProps {
   member: Member | null
+  /** Fills in what the Telegram bot already asked. */
+  lead?: Lead
   onClose: () => void
   onSaved: () => void
 }
 
-function readAsDataUrl(file: File): Promise<string> {
-  return new Promise((resolve, reject) => {
-    const reader = new FileReader()
-    reader.onload = () => resolve(reader.result as string)
-    reader.onerror = reject
-    reader.readAsDataURL(file)
-  })
-}
-
-export function MemberFormModal({ member, onClose, onSaved }: MemberFormModalProps) {
-  const { user } = useAuth()
+export function MemberFormModal({ member, lead, onClose, onSaved }: MemberFormModalProps) {
   const isEdit = Boolean(member)
 
-  const [name, setName] = useState(member?.name ?? '')
+  const [name, setName] = useState(member?.name ?? lead?.name ?? '')
   const [email, setEmail] = useState(member?.email ?? '')
-  const [phone, setPhone] = useState(member?.phone ?? '')
-  const [membershipType, setMembershipType] = useState(member?.membership_type ?? '')
+  const [phone, setPhone] = useState(member?.phone ?? lead?.phone ?? '')
+  const [membershipType, setMembershipType] = useState(lead?.package ?? '')
   const [joinDate, setJoinDate] = useState(member?.join_date ?? '')
   const [remarks, setRemarks] = useState(member?.remarks ?? '')
-  const [branch, setBranch] = useState(member?.branch ?? user?.branch ?? '')
-  const [promotionId, setPromotionId] = useState<number | ''>(member?.promotion_id ?? '')
-  const [photoUrl, setPhotoUrl] = useState(member?.photo_url ?? '')
-  const [allowDirectApproval, setAllowDirectApproval] = useState(false)
+  const [branch, setBranch] = useState(member?.branch ?? '')
+  const [promotionId, setPromotionId] = useState<number | ''>('')
+  const [trainerId, setTrainerId] = useState<number | ''>(member?.trainer_id ?? '')
+  const [photoUrl, setPhotoUrl] = useState(member?.photo_url ?? lead?.photo_url ?? '')
   const [membershipTypes, setMembershipTypes] = useState<MembershipType[]>([])
   const [branches, setBranches] = useState<Branch[]>([])
   const [promotions, setPromotions] = useState<Promotion[]>([])
+  const [trainers, setTrainers] = useState<Trainer[]>([])
+  const [paymentMethod, setPaymentMethod] = useState<PaymentMethod>('Cash')
+  const [paid, setPaid] = useState<Purchase | null>(null)
   const [saving, setSaving] = useState(false)
   const [error, setError] = useState<string | null>(null)
 
   useEffect(() => {
-    listEntities<MembershipType>('/api/membership-types').then(setMembershipTypes)
-    listEntities<Branch>('/api/branches').then(setBranches)
+    listEntities<Branch>('/api/branches').then((rows) => {
+      setBranches(rows)
+      if (rows.length === 1) setBranch((current) => current || rows[0].name)
+    })
+    listEntities<Trainer>('/api/trainers').then(setTrainers)
+    if (isEdit) return
+    listEntities<MembershipType>('/api/membership-types').then((rows) =>
+      setMembershipTypes(rows.sort((a, b) => a.price - b.price)),
+    )
+  }, [isEdit])
+
+  useEffect(() => {
+    if (!membershipType) return
+    setPromotionId('')
     listEntities<Promotion>('/api/promotions', { eligible: 1, membership_type: membershipType }).then(setPromotions)
-    // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [membershipType])
 
-  async function handlePhotoChange(e: React.ChangeEvent<HTMLInputElement>) {
-    const file = e.target.files?.[0]
-    if (!file) return
-    setPhotoUrl(await readAsDataUrl(file))
-  }
+  // Only active trainers can be newly assigned; keep the current one visible even if inactive.
+  const trainerOptions = trainers.filter((t) => t.status === 'Active' || t.id === member?.trainer_id)
+
+  const chosen = membershipTypes.find((p) => p.name === membershipType)
+  const price = promotions.find((p) => p.id === promotionId)?.package_price ?? chosen?.price ?? 0
 
   async function handleSubmit(e: React.FormEvent) {
     e.preventDefault()
@@ -62,19 +74,14 @@ export function MemberFormModal({ member, onClose, onSaved }: MemberFormModalPro
           name,
           email,
           phone,
-          membership_type: membershipType,
           join_date: joinDate || null,
-          expiry_date: member.expiry_date,
-          days_left: member.days_left,
-          status: member.status,
           remarks,
           photo_url: photoUrl,
           branch,
-          promotion_id: promotionId === '' ? null : Number(promotionId),
-          promotion_applied: member.promotion_applied,
+          trainer_id: trainerId === '' ? null : trainerId,
         })
       } else {
-        await createMember({
+        const created = await createMember({
           name,
           email,
           phone,
@@ -84,16 +91,34 @@ export function MemberFormModal({ member, onClose, onSaved }: MemberFormModalPro
           photo_url: photoUrl,
           branch,
           promotion_id: promotionId === '' ? null : Number(promotionId),
-          allow_direct_approval: allowDirectApproval,
+          payment_method: price > 0 ? paymentMethod : null,
+          lead_id: lead?.id,
+          trainer_id: trainerId === '' ? null : trainerId,
         })
+        onSaved()
+        // The member is saved by now, so a failed lookup must not look like a failed save.
+        const [invoice] = await listPurchases({ member_id: created.id }).catch(() => [])
+        if (invoice) setPaid(invoice)
+        else onClose()
+        return
       }
       onSaved()
       onClose()
     } catch (err) {
-      setError(err instanceof Error ? err.message : 'Failed to save member')
+      setError(errorMessage(err, 'The member did not save. Please try again.'))
     } finally {
       setSaving(false)
     }
+  }
+
+  if (paid) {
+    return (
+      <div className="modal-overlay" onClick={onClose}>
+        <div className="modal" onClick={(e) => e.stopPropagation()}>
+          <PaidNotice purchase={paid} onClose={onClose} />
+        </div>
+      </div>
+    )
   }
 
   return (
@@ -114,25 +139,12 @@ export function MemberFormModal({ member, onClose, onSaved }: MemberFormModalPro
             <input value={phone} onChange={(e) => setPhone(e.target.value)} />
           </label>
           <label className="form-field">
-            <span>Membership Type</span>
-            <select value={membershipType} onChange={(e) => setMembershipType(e.target.value)} required>
-              <option value="" disabled>
-                Select...
-              </option>
-              {membershipTypes.map((mt) => (
-                <option key={mt.id} value={mt.name}>
-                  {mt.name}
-                </option>
-              ))}
-            </select>
-          </label>
-          <label className="form-field">
             <span>Join Date</span>
             <input type="date" value={joinDate ?? ''} onChange={(e) => setJoinDate(e.target.value)} />
           </label>
           <label className="form-field">
             <span>Branch</span>
-            <select value={branch ?? ''} onChange={(e) => setBranch(e.target.value)} disabled={isBranchManager(user)}>
+            <select value={branch ?? ''} onChange={(e) => setBranch(e.target.value)}>
               <option value="" disabled>
                 Select...
               </option>
@@ -144,12 +156,19 @@ export function MemberFormModal({ member, onClose, onSaved }: MemberFormModalPro
             </select>
           </label>
           <label className="form-field">
-            <span>Promotion</span>
-            <select value={promotionId} onChange={(e) => setPromotionId(e.target.value ? Number(e.target.value) : '')}>
+            <span>Trainer</span>
+            <select value={trainerId} onChange={(e) => setTrainerId(e.target.value ? Number(e.target.value) : '')}>
               <option value="">None</option>
-              {promotions.map((p) => (
-                <option key={p.id} value={p.id}>
-                  {p.promotion_name}
+              {trainerOptions.map((t) => (
+                <option
+                  key={t.id}
+                  value={t.id}
+                  data-initials={t.photo_url ? '' : initials(t.name)}
+                  style={t.photo_url ? { '--photo': `url(${JSON.stringify(t.photo_url)})` } : undefined}
+                >
+                  {t.name}
+                  {branches.length > 1 && t.branch ? ` (${t.branch})` : ''}
+                  {t.status !== 'Active' ? ' - inactive' : ''}
                 </option>
               ))}
             </select>
@@ -158,20 +177,40 @@ export function MemberFormModal({ member, onClose, onSaved }: MemberFormModalPro
             <span>Remarks</span>
             <textarea value={remarks ?? ''} onChange={(e) => setRemarks(e.target.value)} />
           </label>
-          <label className="form-field">
-            <span>Photo</span>
-            <input type="file" accept="image/*" onChange={handlePhotoChange} />
-          </label>
-          {photoUrl && <img src={photoUrl} alt="preview" className="photo-preview" />}
-          {!isEdit && canApprove(user) && (
-            <label className="form-field checkbox-field">
-              <input
-                type="checkbox"
-                checked={allowDirectApproval}
-                onChange={(e) => setAllowDirectApproval(e.target.checked)}
-              />
-              <span>Approve immediately (skip pending approval)</span>
-            </label>
+          <PhotoField value={photoUrl ?? ''} onChange={setPhotoUrl} />
+          {!isEdit && (
+            <>
+              <label className="form-field">
+                <span>Package</span>
+                <select value={membershipType} onChange={(e) => setMembershipType(e.target.value)} required>
+                  <option value="" disabled>
+                    Select...
+                  </option>
+                  {membershipTypes.map((mt) => (
+                    <option key={mt.id} value={mt.name}>
+                      {mt.name} · {formatPrice(mt.price)}
+                    </option>
+                  ))}
+                </select>
+              </label>
+              {promotions.length > 0 && (
+                <label className="form-field">
+                  <span>Promotion</span>
+                  <select
+                    value={promotionId}
+                    onChange={(e) => setPromotionId(e.target.value ? Number(e.target.value) : '')}
+                  >
+                    <option value="">None</option>
+                    {promotions.map((p) => (
+                      <option key={p.id} value={p.id}>
+                        {p.promotion_name}
+                      </option>
+                    ))}
+                  </select>
+                </label>
+              )}
+              {price > 0 && <PaymentMethodField value={paymentMethod} onChange={setPaymentMethod} />}
+            </>
           )}
           {error && <p className="error-text">{error}</p>}
           <div className="modal-actions">
@@ -179,7 +218,7 @@ export function MemberFormModal({ member, onClose, onSaved }: MemberFormModalPro
               Cancel
             </button>
             <button type="submit" className="primary" disabled={saving}>
-              {saving ? 'Saving...' : 'Save'}
+              {saving ? 'Saving...' : isEdit || !chosen || price === 0 ? 'Save' : `Paid ${formatPrice(price)}, save`}
             </button>
           </div>
         </form>

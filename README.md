@@ -1,4 +1,4 @@
-# Gym Membership
+# P-Latte Gym
 
 Full-stack gym membership management app:
 
@@ -63,7 +63,17 @@ Frontend runs on `http://localhost:5173`.
 > Make sure `frontend/.env.development` points at the backend, e.g.:
 > `VITE_API_BASE_URL=http://localhost:8000`
 
-### 4. Stop the database
+### 4. Telegram bot for leads (optional)
+
+The bot asks new people a few questions in English or Khmer, and adds them to the **Leads** page.
+
+1. In Telegram, open **@BotFather**, send `/newbot` and follow its steps.
+2. Paste the token into `backend/.env` as `TELEGRAM_BOT_TOKEN=...`. Never commit it.
+3. Restart the backend. The bot's link and QR code appear on the Leads page.
+
+Run only one backend per bot: Telegram gives each message to a single program.
+
+### 5. Stop the database
 
 ```bash
 docker compose -f docker-compose.dev.yml down
@@ -73,14 +83,11 @@ Add `-v` to also delete the database volume.
 
 ---
 
-## Demo logins (from `backend/scripts/seed.py`)
+## Demo login (from `backend/scripts/seed.py`)
 
 | Role | Username | Password |
 | --- | --- | --- |
-| Branch manager (Downtown) | `branch1` | `branch123` |
-| Branch manager (P'Sa Jas) | `branch2` | `branch123` |
-| Head office | `headoffice` | `head123` |
-| CEO | `ceo` | `ceo123` |
+| Management (full access) | `manager` | `manager123` |
 
 ---
 

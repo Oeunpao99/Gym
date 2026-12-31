@@ -1,7 +1,7 @@
 import { apiClient } from './client'
 
 /** Generic CRUD client for the schema-driven entity pages (membership-types, branches,
- * walkins, promotions) and the semi-bespoke ones (approvals, renewals, reports). */
+ * trainers, promotions). */
 export function listEntities<T>(path: string, params?: Record<string, unknown>) {
   return apiClient.get<T[]>(path, { params }).then((r) => r.data)
 }

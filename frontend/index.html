@@ -4,9 +4,62 @@
     <meta charset="UTF-8" />
     <link rel="icon" type="image/svg+xml" href="/favicon.svg" />
     <meta name="viewport" content="width=device-width, initial-scale=1.0" />
-    <title>Gym Membership</title>
+    <link rel="manifest" href="/manifest.webmanifest" />
+    <link rel="apple-touch-icon" href="/apple-touch-icon.png" />
+    <meta name="theme-color" content="#ffffff" />
+    <!-- Older iPhones and iPads open without the address bar only with this tag. -->
+    <meta name="apple-mobile-web-app-capable" content="yes" />
+    <meta name="apple-mobile-web-app-title" content="P-Latte" />
+    <title>P-Latte Gym</title>
+    <!-- Welcome screen. Inline, so it shows before the app has loaded. src/utils/splash.ts removes it. -->
+    <style>
+      #splash {
+        position: fixed;
+        inset: 0;
+        z-index: 100;
+        display: flex;
+        flex-direction: column;
+        align-items: center;
+        justify-content: center;
+        gap: clamp(26px, 5vmin, 44px);
+        background: #f7f6f3;
+        color: #1a1917;
+        font-family: Inter, system-ui, sans-serif;
+        transition: opacity 0.35s ease, transform 0.35s ease;
+      }
+      #splash.leaving { opacity: 0; transform: scale(1.04); pointer-events: none; }
+      #splash .bar { position: relative; display: flex; align-items: center; height: 104px; }
+      #splash .rod { width: 250px; height: 8px; border-radius: 4px; background: #b9b4aa; animation: sp-rod 0.4s cubic-bezier(0.2, 0.8, 0.2, 1) both; }
+      #splash .side { position: absolute; top: 0; bottom: 0; display: flex; align-items: center; gap: 3px; }
+      #splash .left { left: 18px; flex-direction: row-reverse; --from: -90px; }
+      #splash .right { right: 18px; --from: 90px; }
+      #splash .side i { width: 14px; border-radius: 4px; animation: sp-plate 0.42s cubic-bezier(0.2, 0.9, 0.3, 1.15) both; }
+      #splash .side i:nth-child(1) { height: 100px; background: #d62f36; animation-delay: 0.25s; }
+      #splash .side i:nth-child(2) { height: 78px; background: #2f6fd0; animation-delay: 0.4s; }
+      #splash .side i:nth-child(3) { height: 56px; background: #ffc61a; animation-delay: 0.55s; }
+      #splash .name { display: flex; font-size: clamp(38px, 10vmin, 68px); font-weight: 600; line-height: 1.15; letter-spacing: -0.04em; overflow: hidden; }
+      #splash .name span { animation: sp-letter 0.45s cubic-bezier(0.2, 0.8, 0.2, 1) both; animation-delay: calc(0.45s + var(--i) * 0.035s); }
+      #splash .name .gym { color: #f0561d; }
+      #splash .track { width: 170px; height: 4px; overflow: hidden; border-radius: 2px; background: #e8e5df; }
+      #splash .track b { display: block; width: 45%; height: 100%; border-radius: 2px; background: #f0561d; animation: sp-load 1s ease-in-out infinite; }
+      @keyframes sp-rod { from { transform: scaleX(0); } }
+      @keyframes sp-plate { from { transform: translateX(var(--from)); opacity: 0; } }
+      @keyframes sp-letter { from { transform: translateY(105%); } }
+      @keyframes sp-load { from { transform: translateX(-100%); } to { transform: translateX(225%); } }
+      @media (prefers-reduced-motion: reduce) { #splash, #splash * { animation: none !important; transition: none !important; } }
+      @media print { #splash { display: none; } }
+    </style>
   </head>
   <body>
+    <div id="splash" role="status" aria-label="P-Latte Gym is loading">
+      <div class="bar" aria-hidden="true">
+        <div class="rod"></div>
+        <div class="side left"><i></i><i></i><i></i></div>
+        <div class="side right"><i></i><i></i><i></i></div>
+      </div>
+      <div class="name" aria-hidden="true"><span style="--i: 0">P</span><span style="--i: 1">-</span><span style="--i: 2">L</span><span style="--i: 3">a</span><span style="--i: 4">t</span><span style="--i: 5">t</span><span style="--i: 6">e</span><span class="gym" style="--i: 7">&nbsp;</span><span class="gym" style="--i: 8">G</span><span class="gym" style="--i: 9">y</span><span class="gym" style="--i: 10">m</span></div>
+      <div class="track" aria-hidden="true"><b></b></div>
+    </div>
     <div id="root"></div>
     <script type="module" src="/src/main.tsx"></script>
   </body>

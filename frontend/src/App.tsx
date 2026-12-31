@@ -5,18 +5,18 @@ import { LoginPage } from './pages/admin/LoginPage'
 import { DashboardPage } from './pages/admin/DashboardPage'
 import { ScannerPage } from './pages/admin/ScannerPage'
 import { MembersPage } from './pages/admin/MembersPage'
-import { ApprovalsPage } from './pages/admin/ApprovalsPage'
-import { RenewalsPage } from './pages/admin/RenewalsPage'
-import { ReportsPage } from './pages/admin/ReportsPage'
+import { SalesPage } from './pages/admin/SalesPage'
+import { InvoicePage } from './pages/admin/InvoicePage'
+import { MemberBillingPage } from './pages/admin/MemberBillingPage'
+import { TrainerPage } from './pages/admin/TrainerPage'
+import { LeadsPage } from './pages/admin/LeadsPage'
 import { GenericEntityPage } from './pages/generic/GenericEntityPage'
-import { PublicCardPage } from './pages/kiosk/PublicCardPage'
 import { TvKioskPage } from './pages/kiosk/TvKioskPage'
 
 function App() {
   return (
     <Routes>
       <Route path="/login" element={<LoginPage />} />
-      <Route path="/card" element={<PublicCardPage />} />
       <Route path="/kiosk/:branch" element={<TvKioskPage />} />
 
       <Route element={<RequireAuth />}>
@@ -24,12 +24,14 @@ function App() {
           <Route path="/dashboard" element={<DashboardPage />} />
           <Route path="/scanner" element={<ScannerPage />} />
           <Route path="/members" element={<MembersPage />} />
-          <Route path="/approvals" element={<ApprovalsPage />} />
-          <Route path="/renewals" element={<RenewalsPage />} />
-          <Route path="/reports" element={<ReportsPage />} />
-          <Route path="/membership-types" element={<GenericEntityPage entityKey="membership-types" />} />
+          <Route path="/members/:id/billing" element={<MemberBillingPage />} />
+          <Route path="/invoices/:id" element={<InvoicePage />} />
+          <Route path="/leads" element={<LeadsPage />} />
+          <Route path="/sales" element={<SalesPage />} />
+          <Route path="/packages" element={<GenericEntityPage entityKey="packages" />} />
           <Route path="/branches" element={<GenericEntityPage entityKey="branches" />} />
-          <Route path="/walkins" element={<GenericEntityPage entityKey="walkins" />} />
+          <Route path="/trainers" element={<GenericEntityPage entityKey="trainers" />} />
+          <Route path="/trainers/:id" element={<TrainerPage />} />
           <Route path="/promotions" element={<GenericEntityPage entityKey="promotions" />} />
         </Route>
       </Route>

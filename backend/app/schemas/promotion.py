@@ -1,16 +1,16 @@
 from datetime import date
 
+from pydantic import Field
+
 from app.schemas.common import ORMModel
 
 
 class PromotionIn(ORMModel):
     promotion_code: str | None = None
     promotion_name: str
-    base_duration_value: int = 0
-    base_duration_unit: str = "months"
-    extra_duration_value: int = 0
-    extra_duration_unit: str = "days"
-    package_price: float | None = None
+    extra_duration_value: int = Field(0, ge=0)
+    extra_duration_unit: str = "hours"
+    package_price: float | None = Field(None, ge=0)
     applicable_membership_type: str | None = ""
     usage_limit: int = 0
     used_count: int = 0

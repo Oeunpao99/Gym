@@ -34,10 +34,13 @@ class PromotionStatus(str, enum.Enum):
     EXPIRED = "Expired"
 
 
+class TrainerStatus(str, enum.Enum):
+    ACTIVE = "Active"
+    INACTIVE = "Inactive"
+
+
 class UserRole(str, enum.Enum):
-    BRANCH_MANAGER = "Branch Manager"
-    HEAD_OFFICE = "Head Office"
-    CEO = "CEO"
+    MANAGEMENT = "Management"
 
 
 class ScanResult(str, enum.Enum):

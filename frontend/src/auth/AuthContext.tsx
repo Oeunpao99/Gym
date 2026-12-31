@@ -78,20 +78,3 @@ export function useAuth() {
   if (!ctx) throw new Error('useAuth must be used within AuthProvider')
   return ctx
 }
-
-export function isBranchManager(user: User | null) {
-  return user?.role === 'Branch Manager'
-}
-
-export function canApprove(user: User | null) {
-  return user?.role === 'Head Office' || user?.role === 'CEO'
-}
-
-const ROLE_PAGES: Record<string, string[]> = {
-  'Branch Manager': ['dashboard', 'scanner', 'members', 'renewals', 'promotions'],
-}
-
-export function allowedPages(user: User | null): string[] | null {
-  if (!user) return null
-  return ROLE_PAGES[user.role] ?? null
-}

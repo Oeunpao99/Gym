@@ -1,4 +1,4 @@
-export type UserRole = 'Branch Manager' | 'Head Office' | 'CEO'
+export type UserRole = 'Management'
 
 export interface User {
   username: string
@@ -15,55 +15,139 @@ export interface Member {
   phone: string | null
   membership_type: string
   join_date: string | null
-  expiry_date: string | null
-  days_left: number
+  /** Active, Low hours or No hours; worked out from the balance. */
   status: string
   remarks: string | null
   photo_url: string | null
   branch: string | null
   promotion_id: number | null
   promotion_applied: string | null
+  trainer_id: number | null
+  trainer_name: string | null
+  /** Remaining hours in minutes; null means unlimited, negative means time owed. */
+  minutes_left: number | null
 }
 
-export interface Approval {
+export interface Visit {
   id: number
-  member_id: number | null
+  member_id: number
+  member_name: string
+  member_code: string
+  photo_url: string | null
+  branch: string | null
+  checked_in_at: string
+  checked_out_at: string | null
+  minutes_used: number | null
+  minutes_left: number | null
+}
+
+export interface VisitLookup {
+  member: Member
+  open_visit: Visit | null
+  can_check_in: boolean
+  message: string
+}
+
+export interface Trainer {
+  id: number
   name: string
-  email: string | null
   phone: string | null
-  request_type: string | null
-  membership_type: string | null
-  date: string | null
+  email: string | null
+  specialty: string | null
   branch: string | null
+  hire_date: string | null
   status: string
   photo_url: string | null
-  promotion_id: number | null
-  promotion_applied: string | null
+  notes: string | null
 }
 
-export interface Renewal {
+export interface Student {
+  member: Member
+  /** Paid, Free, No payment yet or Needs to pay. */
+  payment_status: string
+  total_paid: number
+  last_paid_at: string | null
+  /** Visits and time while this trainer was theirs. */
+  visits: number
+  minutes_trained: number
+  last_visit_at: string | null
+}
+
+export interface TrainerStudents {
+  students: Student[]
+  /** Includes students who have since left this trainer. */
+  minutes_total: number
+  minutes_this_month: number
+}
+
+export type PaymentMethod = 'Cash' | 'KHQR' | 'Bank transfer' | 'Card'
+
+/** One package sold, which is also its invoice. */
+export interface Purchase {
   id: number
+  invoice_no: string
   member_id: number | null
-  member_code: string | null
-  photo_url: string | null
-  request_date: string | null
-  processed_date: string | null
-  status: string
-  bonus_days: number | null
-  remarks: string | null
-  previous_end_date: string | null
-  new_end_date: string | null
-  membership_type: string | null
-  promotion_id: number | null
-  promotion_applied: string | null
-  approved_by: string | null
+  member_name: string
+  member_code: string
+  package: string
+  hours: number | null
+  bonus_hours: number
+  price: number
+  /** Null for free packages and older sales. */
+  payment_method: PaymentMethod | null
+  promotion: string | null
   branch: string | null
+  sold_by: string | null
+  purchased_at: string
+}
+
+/** Someone who chatted with the Telegram bot. */
+export interface Lead {
+  id: number
+  name: string
+  phone: string | null
+  telegram_username: string | null
+  /** Opens a direct chat with them in Telegram. */
+  telegram_link: string
+  photo_url: string | null
+  bio: string | null
+  goal: string | null
+  start_when: string | null
+  package: string | null
+  /** Hot, Warm, Cold or Unfinished; worked out from their answers. */
+  rating: string
+  /** New, Contacted, Customer or Lost. */
+  stage: string
+  needs_reply: boolean
+  notes: string | null
+  member_id: number | null
+  created_at: string
+  contacted_at: string | null
+  converted_at: string | null
+}
+
+export interface LeadMessage {
+  id: number
+  sender: 'lead' | 'bot' | 'staff'
+  text: string
+  created_at: string
+}
+
+export interface LeadDetail extends Lead {
+  messages: LeadMessage[]
+}
+
+export interface BotStatus {
+  configured: boolean
+  connected: boolean
+  username: string | null
+  error: string | null
 }
 
 export interface MembershipType {
   id: number
   name: string
-  duration_days: number
+  hours: number | null
   price: number
   description: string | null
 }
@@ -80,10 +164,8 @@ export interface Promotion {
   id: number
   promotion_code: string | null
   promotion_name: string
-  base_duration_value: number
-  base_duration_unit: string
+  /** Bonus hours. */
   extra_duration_value: number
-  extra_duration_unit: string
   package_price: number | null
   applicable_membership_type: string | null
   usage_limit: number
@@ -91,25 +173,6 @@ export interface Promotion {
   status: string
   start_date: string | null
   end_date: string | null
-}
-
-export interface Walkin {
-  id: number
-  name: string
-  phone: string | null
-  time: string | null
-  purpose: string | null
-  status: string | null
-  converted: boolean
-}
-
-export interface ReportRecord {
-  id: number
-  type: string | null
-  period_start: string | null
-  period_end: string | null
-  generated_at: string | null
-  data: string | null
 }
 
 export interface Checkin {
@@ -126,25 +189,28 @@ export interface Checkin {
   photo_url: string | null
 }
 
+export interface MonthlyActivity {
+  /** YYYY-MM */
+  month: string
+  sales: number
+  packages_sold: number
+  joined: number
+}
+
 export interface ReportsSummary {
-  total_records: number
+  date: string
   active_members: number
-  pending_approvals: number
-  renewing_members: number
-  expired_members: number
-  expiring_soon: number
-  scans_today: number
-  renewals_today: number
-  renewals_this_month: number
+  low_hours: number
+  no_hours: number
+  in_gym: number
+  checkins_today: number
+  sales_today: number
+  packages_sold_today: number
+  sales_this_month: number
+  packages_sold_this_month: number
   by_membership_type: { label: string; count: number }[]
   by_branch: { label: string; count: number }[]
-  daily_report: {
-    date: string
-    by_membership_type: { label: string; count: number }[]
-    total_active: number
-    total_renewal: number
-    total_expire: number
-  }
+  monthly_activity: MonthlyActivity[]
   recent_checkins: Checkin[]
 }
 

@@ -5,7 +5,7 @@ from fastapi.responses import JSONResponse
 from sqlalchemy.orm import Session
 
 from app.database import get_db
-from app.deps import CurrentUser, get_current_user, is_branch_manager
+from app.deps import CurrentUser, get_current_user
 from app.models.checkin import Checkin
 from app.schemas.checkin import ScanRequest
 from app.services.access import member_scan_status
@@ -23,9 +23,9 @@ router = APIRouter(prefix="/api", tags=["scan"])
 async def scan(
     payload: ScanRequest,
     db: Session = Depends(get_db),
-    user: CurrentUser = Depends(get_current_user),
+    _user: CurrentUser = Depends(get_current_user),
 ):
-    branch = normalize_branch_name(user.branch if is_branch_manager(user) else payload.branch)
+    branch = normalize_branch_name(payload.branch)
     scanned_at = datetime.now(timezone.utc)
 
     member, normalized_code = find_member_by_scan_code(db, payload.code)
@@ -58,7 +58,7 @@ async def scan(
         )
 
     normalized_member = to_member_out(member)
-    can_scan, result, message = member_scan_status(normalized_member.status, member.expiry_date)
+    can_scan, result, message = member_scan_status(member.minutes_left)
     member_code = member.member_code or make_member_code(member.id)
 
     checkin = Checkin(

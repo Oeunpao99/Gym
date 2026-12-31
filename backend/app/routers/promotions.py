@@ -1,4 +1,5 @@
 from datetime import date
+from uuid import uuid4
 
 from fastapi import APIRouter, Body, Depends, Query
 from sqlalchemy.orm import Session
@@ -48,13 +49,12 @@ def get_promotion(item_id: int, db: Session = Depends(get_db)):
 def create_promotion(payload: PromotionIn, db: Session = Depends(get_db)):
     data = payload.model_dump()
     data.setdefault("status", "Active")
-    data["base_duration_unit"] = data.get("base_duration_unit") or "months"
-    data["extra_duration_unit"] = data.get("extra_duration_unit") or "days"
     data["used_count"] = data.get("used_count") or 0
-    if not data.get("promotion_code"):
-        data.pop("promotion_code", None)
+    given_code = data.get("promotion_code")
+    # The column is required and unique, so hold a temporary code until the id is known.
+    data["promotion_code"] = given_code or f"NEW-{uuid4().hex}"
     promo = generic.create(db, Promotion, data)
-    if not promo.promotion_code:
+    if not given_code:
         promo.promotion_code = f"PROMO-{promo.id:04d}"
         db.commit()
         db.refresh(promo)

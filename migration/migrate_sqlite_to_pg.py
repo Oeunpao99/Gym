@@ -43,11 +43,8 @@ from app.models.user import User
 from app.models.walkin import Walkin
 from app.security import hash_password
 
-LEGACY_USERS = [
-    {"username": "branch1", "password": "branch123", "name": "Downtown Manager", "role": "Branch Manager", "branch": "Downtown"},
-    {"username": "branch2", "password": "branch123", "name": "Uptown Manager", "role": "Branch Manager", "branch": "Uptown"},
-    {"username": "headoffice", "password": "head123", "name": "Head Office", "role": "Head Office", "branch": "Head Office"},
-    {"username": "ceo", "password": "ceo123", "name": "CEO", "role": "CEO", "branch": "All Branches"},
+DEFAULT_USERS = [
+    {"username": "manager", "password": "manager123", "name": "Manager", "role": "Management", "branch": None},
 ]
 
 TABLES_IN_DEPENDENCY_ORDER = [
@@ -236,8 +233,8 @@ def main(sqlite_path: str) -> None:
         )
     db.commit()
 
-    print("Seeding users from the old hardcoded USERS array...")
-    for u in LEGACY_USERS:
+    print("Seeding the management user...")
+    for u in DEFAULT_USERS:
         db.add(User(username=u["username"], password_hash=hash_password(u["password"]), name=u["name"], role=u["role"], branch=u["branch"]))
     db.commit()
 

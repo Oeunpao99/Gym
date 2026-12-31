@@ -95,16 +95,6 @@ export function IconBuilding(props: IconProps) {
   )
 }
 
-export function IconUserPlus(props: IconProps) {
-  return (
-    <Base {...props}>
-      <circle cx="9" cy="8" r="3.5" />
-      <path d="M2.5 19.5a6.5 6.5 0 0 1 13 0" />
-      <path d="M18 8v6m3-3h-6" />
-    </Base>
-  )
-}
-
 export function IconGift(props: IconProps) {
   return (
     <Base {...props}>
@@ -113,15 +103,6 @@ export function IconGift(props: IconProps) {
       <path d="M12 8v12" />
       <path d="M12 8s-4.5-4.6-2.2-6.4C11.7 0 12 4.5 12 8Z" />
       <path d="M12 8s4.5-4.6 2.2-6.4C12.3 0 12 4.5 12 8Z" />
-    </Base>
-  )
-}
-
-export function IconChart(props: IconProps) {
-  return (
-    <Base {...props}>
-      <path d="M3.5 3.5v17h17" />
-      <path d="M8 16v-4m4.5 4v-7m4.5 7V8" />
     </Base>
   )
 }
@@ -139,8 +120,8 @@ export function IconAlert(props: IconProps) {
 export function IconLogout(props: IconProps) {
   return (
     <Base {...props}>
-      <path d="M9.5 21h9a1.5 1.5 0 0 0 1.5-1.5v-15A1.5 1.5 0 0 0 18.5 3h-9" />
-      <path d="m15 12-4.5-4.5M10.5 12 15 7.5" />
+      <path d="M10 20H6a1.5 1.5 0 0 1-1.5-1.5v-13A1.5 1.5 0 0 1 6 4h4" />
+      <path d="M10 12h10M16 8l4 4-4 4" />
     </Base>
   )
 }
@@ -157,10 +138,49 @@ export function IconUser(props: IconProps) {
 export function IconDumbbell(props: IconProps) {
   return (
     <Base {...props}>
-      <path d="M6.5 7.5v9M17.5 7.5v9" />
-      <path d="M3 10v4M21 10v4" />
-      <rect x="6.5" y="5" width="11" height="14" rx="2" />
-      <path d="M8.5 5H6.5v2M15.5 5h2v2M8.5 19h-2v-2M15.5 19h2v-2" />
+      <path d="M7 5.5v13M17 5.5v13M3 9v6M21 9v6M7 12h10" />
+    </Base>
+  )
+}
+
+export function IconCamera(props: IconProps) {
+  return (
+    <Base {...props}>
+      <path d="M4 8h3l1.8-2.5h6.4L17 8h3a1 1 0 0 1 1 1v9a1 1 0 0 1-1 1H4a1 1 0 0 1-1-1V9a1 1 0 0 1 1-1Z" />
+      <circle cx="12" cy="13" r="3.5" />
+    </Base>
+  )
+}
+
+export function IconCard(props: IconProps) {
+  return (
+    <Base {...props}>
+      <path d="M4 5.5h16a1 1 0 0 1 1 1v11a1 1 0 0 1-1 1H4a1 1 0 0 1-1-1v-11a1 1 0 0 1 1-1ZM3 10h18M7 15h3" />
+    </Base>
+  )
+}
+
+export function IconDownload(props: IconProps) {
+  return (
+    <Base {...props}>
+      <path d="M12 4v11M7.5 10.5 12 15l4.5-4.5M5 19.5h14" />
+    </Base>
+  )
+}
+
+export function IconSearch(props: IconProps) {
+  return (
+    <Base {...props}>
+      <circle cx="11" cy="11" r="6.5" />
+      <path d="m16 16 4.5 4.5" />
+    </Base>
+  )
+}
+
+export function IconMenu(props: IconProps) {
+  return (
+    <Base {...props}>
+      <path d="M4 7h16M4 12h16M4 17h16" />
     </Base>
   )
 }
@@ -171,6 +191,34 @@ export function IconExternal(props: IconProps) {
       <path d="M14 4h6v6" />
       <path d="M20 4l-9 9" />
       <path d="M20 14v4.5A1.5 1.5 0 0 1 18.5 20h-13A1.5 1.5 0 0 1 4 18.5v-13A1.5 1.5 0 0 1 5.5 4H10" />
+    </Base>
+  )
+}
+
+export function IconChat(props: IconProps) {
+  return (
+    <Base {...props}>
+      <path d="M20 5H4v11h4v4l5-4h7z" />
+      <path d="M8 9.5h8" />
+      <path d="M8 12.5h5" />
+    </Base>
+  )
+}
+
+export function IconClose(props: IconProps) {
+  return (
+    <Base {...props}>
+      <path d="M6 6l12 12" />
+      <path d="M18 6L6 18" />
+    </Base>
+  )
+}
+
+export function IconSend(props: IconProps) {
+  return (
+    <Base {...props}>
+      <path d="M21 3L10 14" />
+      <path d="M21 3l-7 18-4-7-7-4z" />
     </Base>
   )
 }
