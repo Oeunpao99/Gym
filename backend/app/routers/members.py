@@ -35,7 +35,7 @@ def list_members(
     status_filter: str | None = Query(None, alias="status"),
     membership_type: str | None = None,
     search: str | None = None,
-    limit: int | None = Query(None, ge=1, le=200),
+    limit: int | None = Query(None, ge=1, le=5000),
     db: Session = Depends(get_db),
 ):
     query = db.query(Member)

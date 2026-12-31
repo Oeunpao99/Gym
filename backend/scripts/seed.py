@@ -7,6 +7,8 @@ Usage (from the backend container):
     python -m scripts.seed --memberships   # seed only membership types
     python -m scripts.seed --trainers      # seed only demo trainers
     python -m scripts.seed --members       # seed only demo members
+    python -m scripts.seed --many 1500     # top up to 1500 extra members, to test speed
+    python -m scripts.seed --remove-many   # remove those extra members and their sales
 
 Safe to run repeatedly: existing table data is left untouched (trainers and
 members are only seeded when their table is empty).
@@ -20,6 +22,7 @@ from sqlalchemy import select
 
 from app.database import SessionLocal
 from app.models.branch import Branch
+from app.models.checkin import Checkin
 from app.models.member import Member
 from app.models.membership_type import MembershipType
 from app.models.purchase import Purchase
@@ -257,7 +260,91 @@ def seed_members(db) -> int:
     return count
 
 
+# Marks the extra members, so that --remove-many never touches anyone else.
+MANY_REMARK = "Speed test"
+
+FIRST_NAMES = (
+    "Sokha Vathana Rithy Dara Bopha Kosal Sreypov Meng Davin Chamroeun Sovannary Pisey Visal Chenda Ratana "
+    "Veasna Sokunthea Narith Dalis Kunthea Borey Sophea Virak Malis Pheakdey Sreymom Samnang Theary Vichea Nita"
+).split()
+LAST_NAMES = (
+    "Chan Kim Tan Sok Chen Heng Lim Huoy Prak Sun Yim Nget Run Phon Ouk Kour Lay Both Huy Meas Keo Ros Mao Pich "
+    "Long Seng Oum Touch Som Chhim Nhem Sar Tep Ung Vong Yos Khiev Ly Mom Noun Phan Chea Duong Eng Hang In Kong "
+    "Leng Nuon Pen"
+).split()
+
+
+def seed_many(db, target: int) -> int:
+    existing = db.query(Member).filter(Member.remarks == MANY_REMARK).count()
+    branches = [b.name for b in db.query(Branch).order_by(Branch.id)]
+    packages = db.query(MembershipType).order_by(MembershipType.id).all()
+    trainer_ids = [t.id for t in db.query(Trainer).order_by(Trainer.id)]
+    if not branches or not packages:
+        print("  skip (run the normal seed first)")
+        return 0
+
+    now = datetime.now(timezone.utc)
+    members, sales = [], []
+    for n in range(existing, target):
+        # 30 first names x 50 last names: 1500 different names before one repeats.
+        first = FIRST_NAMES[n % len(FIRST_NAMES)]
+        last = LAST_NAMES[(n // len(FIRST_NAMES) + n) % len(LAST_NAMES)]
+        package = packages[n % len(packages)]
+        joined_at = now - timedelta(days=(n * 17) % 360, minutes=n)
+        member = Member(
+            member_code=f"SEED-{uuid4().hex[:10]}",
+            name=f"{first} {last}",
+            email=f"{first}.{last}{n}@example.com".lower(),
+            phone=f"010 {200000 + n}",
+            membership_type=package.name,
+            join_date=joined_at.date(),
+            branch=branches[n % len(branches)],
+            trainer_id=trainer_ids[n % len(trainer_ids)] if trainer_ids else None,
+            minutes_left=(package.hours or 0) * 60 * (n * 7 % 101) // 100,
+            remarks=MANY_REMARK,
+        )
+        members.append(member)
+        sales.append((package, joined_at))
+    db.add_all(members)
+    db.flush()
+    for member, (package, joined_at) in zip(members, sales):
+        member.member_code = make_member_code(member.id)
+        member.photo_url = f"https://i.pravatar.cc/150?img={member.id % 70 + 1}"
+        db.add(
+            Purchase(
+                member_id=member.id,
+                member_name=member.name,
+                member_code=member.member_code,
+                package=package.name,
+                hours=package.hours,
+                bonus_hours=0,
+                price=package.price,
+                payment_method=("Cash", "KHQR", "Card")[member.id % 3] if package.price > 0 else None,
+                branch=member.branch,
+                sold_by="Manager",
+                purchased_at=joined_at,
+            )
+        )
+    return len(members)
+
+
+def remove_many(db) -> int:
+    ids = select(Member.id).where(Member.remarks == MANY_REMARK)
+    for table in (Purchase, Checkin):
+        db.query(table).filter(table.member_id.in_(ids)).delete(synchronize_session=False)
+    return db.query(Member).filter(Member.remarks == MANY_REMARK).delete(synchronize_session=False)
+
+
 def main() -> None:
+    if "--many" in sys.argv or "--remove-many" in sys.argv:
+        with SessionLocal() as db:
+            if "--many" in sys.argv:
+                print(f"  added {seed_many(db, int(sys.argv[sys.argv.index('--many') + 1]))} member(s)")
+            else:
+                print(f"  removed {remove_many(db)} member(s)")
+            db.commit()
+        return
+
     args = set(sys.argv[1:])
     want_users = "--users" in args or not args
     want_branches = "--branches" in args or not args

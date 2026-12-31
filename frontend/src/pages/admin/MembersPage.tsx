@@ -1,4 +1,4 @@
-import { useEffect, useState } from 'react'
+import { useEffect, useRef, useState } from 'react'
 import { useNavigate, useSearchParams } from 'react-router-dom'
 import { deleteMember, listMembers } from '../../api/members'
 import { downloadMembersCsv } from '../../api/reports'
@@ -14,6 +14,9 @@ import type { Branch, Member, MembershipType } from '../../types'
 import { formatBalance } from '../../utils/time'
 import { SkeletonTable } from '../../components/Skeleton'
 
+// Drawing every member at once freezes the page when there are thousands.
+const PAGE_SIZE = 50
+
 export function MembersPage() {
   const [members, setMembers] = useState<Member[]>([])
   const [branches, setBranches] = useState<Branch[]>([])
@@ -26,6 +29,9 @@ export function MembersPage() {
   const searchParam = params.get('search') ?? ''
   const [search, setSearch] = useState(searchParam)
   const [loading, setLoading] = useState(true)
+  const [hasMore, setHasMore] = useState(false)
+  const [loadingMore, setLoadingMore] = useState(false)
+  const latestRequest = useRef(0)
 
   const [formMember, setFormMember] = useState<Member | null | undefined>(undefined)
   const [detailsMember, setDetailsMember] = useState<Member | null>(null)
@@ -35,16 +41,34 @@ export function MembersPage() {
   // The top bar search navigates here with ?search=, also while this page is already open.
   useEffect(() => setSearch(searchParam), [searchParam])
 
-  async function refresh() {
-    setLoading(true)
+  async function load(count: number) {
+    const request = ++latestRequest.current
     const data = await listMembers({
       branch: branch || undefined,
       status: status || undefined,
       membership_type: membershipType || undefined,
       search: search || undefined,
+      // One extra tells whether there are more to show.
+      limit: count + 1,
     })
-    setMembers(data)
+    // A slow answer must not replace the result of a newer search.
+    if (request !== latestRequest.current) return
+    setMembers(data.slice(0, count))
+    setHasMore(data.length > count)
     setLoading(false)
+  }
+
+  function refresh() {
+    return load(Math.max(PAGE_SIZE, members.length))
+  }
+
+  async function showMore() {
+    setLoadingMore(true)
+    try {
+      await load(members.length + PAGE_SIZE)
+    } finally {
+      setLoadingMore(false)
+    }
   }
 
   useEffect(() => {
@@ -53,7 +77,10 @@ export function MembersPage() {
   }, [])
 
   useEffect(() => {
-    const timer = setTimeout(refresh, 250)
+    const timer = setTimeout(() => {
+      setLoading(true)
+      load(PAGE_SIZE)
+    }, 250)
     return () => clearTimeout(timer)
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [branch, status, membershipType, search])
@@ -114,6 +141,7 @@ export function MembersPage() {
       {loading ? (
         <SkeletonTable />
       ) : (
+        <>
         <FitTable>
             <thead>
               <tr>
@@ -172,6 +200,14 @@ export function MembersPage() {
               )}
             </tbody>
           </FitTable>
+        {hasMore && (
+          <div className="flex justify-center pb-6">
+            <button onClick={showMore} disabled={loadingMore}>
+              {loadingMore ? 'Loading...' : 'Show more members'}
+            </button>
+          </div>
+        )}
+        </>
       )}
 
       {formMember !== undefined && (
