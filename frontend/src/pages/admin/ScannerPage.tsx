@@ -17,6 +17,8 @@ const TYPING_PAUSE_MS = 200
 const MAX_MATCHES = 8
 // Long enough to see the ring turn, even when the server answers at once.
 const MIN_SPIN_MS = 600
+// How long the tick stays after a check-in before the circle offers check out.
+const TICK_MS = 1500
 
 const OFFLINE = { text: 'Cannot reach the server. Please try again.', ok: false }
 
@@ -36,6 +38,8 @@ export function ScannerPage() {
   const [busy, setBusy] = useState(false)
   // The visit just saved, shown as verified until staff start on the next member.
   const [done, setDone] = useState<VisitLookup | null>(null)
+  // The visit that was just started, or null when the last save was a check-out.
+  const [started, setStarted] = useState<Visit | null>(null)
   const [now, setNow] = useState(() => Date.now())
   const searchRef = useRef<HTMLInputElement>(null)
 
@@ -71,6 +75,17 @@ export function ScannerPage() {
       clearTimeout(timer)
     }
   }, [query])
+
+  // After the tick, the same member is ready to check out. Moving on to someone else cancels this.
+  useEffect(() => {
+    if (!done || !started) return
+    const timer = setTimeout(() => {
+      setNow(Date.now())
+      setSelected({ ...done, open_visit: started })
+      setDone(null)
+    }, TICK_MS)
+    return () => clearTimeout(timer)
+  }, [done, started])
 
   function handleType(text: string) {
     setDone(null)
@@ -132,14 +147,16 @@ export function ScannerPage() {
     try {
       if (visit) {
         const [ended] = await Promise.all([checkOut(visit.id, leftAt ? new Date(leftAt) : undefined), spin])
+        setStarted(null)
         const balance = ended.minutes_left === null ? '' : ` ${formatBalance(ended.minutes_left)}.`
         setNotice({
           text: `${member.name} checked out. ${formatMinutes(ended.minutes_used ?? 0)} used.${balance}`,
           ok: true,
         })
       } else {
-        const [started] = await Promise.all([checkIn(member.id, branch), spin])
-        setNotice({ text: `${member.name} checked in at ${formatClock(started.checked_in_at)}.`, ok: true })
+        const [opened] = await Promise.all([checkIn(member.id, branch), spin])
+        setStarted(opened)
+        setNotice({ text: `${member.name} checked in at ${formatClock(opened.checked_in_at)}.`, ok: true })
       }
       reset()
       setDone(selected)
